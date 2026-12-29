@@ -37,6 +37,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
       - run: npm run test:format5-browser
+      - name: Oberfläche prüfen (Kontrast, Tippflächen, Überlauf; meldet, blockiert noch nicht)
+        continue-on-error: true
+        run: AUDIT_STRICT=1 npm run audit:ui
       - run: npm run build && npm run test:offline-browser
 
   database:

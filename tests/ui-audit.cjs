@@ -1,4 +1,4 @@
-/* Sichtprüfung der Oberfläche in echtem Chromium (Playwright). Kein iPhone-/Safari-Test.
+/* Sichtprüfung der Oberfläche in echtem Chromium (Playwright). Kein iPhone-/Safari-Test. Läuft parallel, NUR='390-hell · book' prüft eine Fassung.
    Start: npm run audit:ui   (optional SHOT_DIR=/pfad für Screenshots, AUDIT_STRICT=1 → Exit 1 bei Befunden)
    Prüft je Ansicht, Breite (1280/390/320), Farbschema (hell/dunkel) und angebotener Darstellung:
    - Textkontrast nach WCAG 2.x (4,5:1; große Schrift ab 24 px bzw. 18,66 px fett: 3:1)
@@ -47,7 +47,7 @@ function inspect() {
     while (e && e.nodeType === 1) { const c = parse(getComputedStyle(e).backgroundColor); if (c && c.a > 0) { layers.push(c); if (c.a >= 0.99) break; } e = e.parentElement; }
     let base = [255, 255, 255]; for (let i = layers.length - 1; i >= 0; i--) base = blend(layers[i], base); return base;
   };
-  const visible = el => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0.05; };
+  const visible = el => { if (el.checkVisibility && !el.checkVisibility()) return false; const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0.05; };
   const sel = el => { let s = el.tagName.toLowerCase(); if (el.id) s += '#' + el.id; const cl = [...el.classList].slice(0, 2); if (cl.length) s += '.' + cl.join('.'); const a = el.getAttribute('data-act') || el.getAttribute('data-go'); if (a) s += '[' + (el.getAttribute('data-act') ? 'data-act' : 'data-go') + '=' + a + ']'; return s; };
   const out = { contrast: [], small: [], unnamed: [], overlap: [], seeThrough: [], overflow: document.documentElement.scrollWidth - window.innerWidth };
   const seen = new Set();
@@ -74,9 +74,11 @@ function inspect() {
   const shown = el => { const d = el.closest('details:not([open])'); return visible(el) && !(d && !el.closest('summary')); };
   /* Offener Dialog: nur dessen Inhalt zählt (die Seite dahinter ist verdeckt). Kartenpunkte in SVG dürfen sich bewusst überlagern. */
   const scope = document.querySelector('.sheet') || document;
-  const cs2 = [...scope.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, summary')].filter(el => shown(el) && !el.closest('svg'));
+  const cs2 = [...scope.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, summary')].filter(el => shown(el) && !el.closest('svg') && !el.classList.contains('skip-link'));
+  const fest = el => { for (let e = el; e && e !== document.body; e = e.parentElement) if (['fixed', 'sticky'].includes(getComputedStyle(e).position)) return true; return false; };
+  const festSet = new Set(cs2.filter(fest));
   for (let i = 0; i < cs2.length && out.overlap.length < 10; i++) for (let j = i + 1; j < cs2.length; j++) {
-    const A = cs2[i], B = cs2[j]; if (A.contains(B) || B.contains(A)) continue;
+    const A = cs2[i], B = cs2[j]; if (A.contains(B) || B.contains(A)) continue; if (festSet.has(A) !== festSet.has(B)) continue; /* Inhalt läuft unter festen Leisten durch; das Seitenende prüft verdeckt() */
     const r = A.getBoundingClientRect(), q = B.getBoundingClientRect();
     if (Math.min(r.right, q.right) - Math.max(r.left, q.left) > 2 && Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 2) out.overlap.push(sel(A) + ' × ' + sel(B));
   }
@@ -85,6 +87,19 @@ function inspect() {
     const c = parse(cs.backgroundColor), blur = (cs.backdropFilter || cs.webkitBackdropFilter || 'none') !== 'none';
     const rr = el.getBoundingClientRect(), backdrop = rr.width * rr.height >= 0.9 * innerWidth * innerHeight; /* Abdunkelung hinter Dialogen ist gewollt */
     if (c && c.a > 0 && c.a < 0.9 && !blur && !backdrop) out.seeThrough.push(sel(el) + ' (Deckkraft ' + c.a.toFixed(2) + ')'); });
+  return out;
+}
+
+/* Am Seitenende darf eine feste Leiste unten kein Bedienelement mehr verdecken. */
+function verdeckt() {
+  if (document.querySelector('.sheet')) return [];
+  window.scrollTo(0, document.documentElement.scrollHeight);
+  const leisten = [...document.querySelectorAll('body *')].filter(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return c.position === 'fixed' && c.visibility !== 'hidden' && c.display !== 'none' && r.height > 20 && r.height < innerHeight / 2 && r.bottom > innerHeight - 40; });
+  const out = [];
+  document.querySelectorAll('#view button, #view a[href], #view input, #view select, #view textarea, #view summary').forEach(el => {
+    const d = el.closest('details:not([open])'); if (d && !el.closest('summary') || leisten.some(l => l.contains(el))) return;
+    const r = el.getBoundingClientRect(); if (r.width && r.height && leisten.some(l => { const q = l.getBoundingClientRect(); return Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 2 && Math.min(r.right, q.right) - Math.max(r.left, q.left) > 2; }) && r.top > innerHeight - 200) out.push(el.tagName.toLowerCase() + ' „' + (el.textContent || el.id || '').trim().slice(0, 25) + '“');
+  });
   return out;
 }
 
@@ -111,49 +126,57 @@ async function focusCheck(p) {
   const srv = await serve(); const base = 'http://127.0.0.1:' + srv.address().port;
   const exe = process.env.CHROMIUM_PATH || (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined);
   const browser = await pw.chromium.launch(exe ? { executablePath: exe } : {});
+  /* Reisen direkt anlegen statt durchklicken: jede Ansicht ist über ihre Adresse erreichbar. „Morgen“ füllt die Heute-Ansicht. */
+  const seed = p => p.evaluate(() => {
+    const a = window.__app, tag = n => { const d = new Date(Date.now() + n * 864e5); return d.toISOString().slice(0, 10); };
+    const t = a.silvesterTemplate(); t.id = 'taudit'; t.stayQuote = 640; a.Store.put(t);
+    a.Store.put(a.newTrip({ id: 'tmorgen', title: 'Kurzer Ausflug', dateMode: 'fix', start: tag(1), end: tag(2), nights: 1, travel: 'bahn' }));
+  });
+  const route = (name, hash, wait) => [name, async p => { await p.goto(base + '/index.html#' + hash); await p.waitForSelector(wait || '#view h1'); }];
   const views = [
-    ['start', async p => { await p.goto(base + '/index.html#reisen'); }],
-    ['entdecken', async p => { await p.goto(base + '/index.html#entdecken'); await p.waitForSelector('[data-act="cat-search"]'); if (await p.$('#cat-city')) await p.selectOption('#cat-city', { label: 'Stuttgart' }, { timeout: 5000 }).catch(() => {}); await p.click('[data-act="cat-search"]'); await p.waitForSelector('#cat-results'); }],
-    ['ziel-blatt', async p => { await p.goto(base + '/index.html#ziel-harz'); await p.waitForSelector('.sheet h2'); }],
-    ['vorlagen-vorschau', async p => { await p.goto(base + '/index.html#reisen'); if(!await p.isVisible('[data-template-filter]'))await p.click('summary:has-text("Mit einer Vorlage starten")'); await p.click('[data-act="tpl"][data-val="fernreise"]'); await p.waitForSelector('[data-act="tpl-apply"]'); }],
-    ['reise-ueberblick', async p => { await p.goto(base + '/index.html#reisen'); if(!await p.isVisible('[data-template-filter]'))await p.click('summary:has-text("Mit einer Vorlage starten")'); await p.click('[data-act="tpl"][data-val="silvester"]'); await p.click('[data-act="tpl-apply"]'); await p.waitForSelector('.tabs'); }],
-    ['tagesplan', async p => { await p.goto(base + '/index.html' + (await p.evaluate(() => location.hash)).replace(/-[a-z]+$/, '-plan')); await p.waitForSelector('.trip-workspace'); }],
-    ['kosten', async p => { await p.goto(base + '/index.html' + (await p.evaluate(() => location.hash)).replace(/-[a-z]+$/, '-kosten')); await p.waitForSelector('.trip-workspace'); }],
-    ['mappe', async p => { await p.goto(base + '/index.html' + (await p.evaluate(() => location.hash)).replace(/-[a-z]+$/, '-mappe')); await p.waitForSelector('.trip-workspace'); }],
-    ['konto', async p => { await p.goto(base + '/index.html#konto'); }]
+    route('start', 'reisen'), route('entdecken', 'entdecken', '[data-act="cat-search"]'), route('ziel-blatt', 'ziel-harz', '.sheet h2'), route('neu', 'neu'), route('planen', 'planen'),
+    ...['ueber', 'plan', 'kosten', 'unterkunft', 'check', 'notiz', 'mappe'].map(k => route('reise-' + k, 'r-taudit-' + k, '.trip-content')),
+    ['klaeren-blatt', async p => { await p.goto(base + '/index.html#r-taudit-kosten'); await p.waitForSelector('[data-f5-act="klaer-open"]'); await p.click('[data-f5-act="klaer-open"]'); await p.waitForSelector('.sheet h2'); }],
+    route('heute', 'heute', '[data-heute-vorabend]'), route('erinnerungen', 'erinnerungen'), route('konto', 'konto')
   ];
   const variants = [['1280-hell', { width: 1280, height: 900 }, 'light'], ['390-hell', { width: 390, height: 844 }, 'light'], ['320-dunkel', { width: 320, height: 640 }, 'dark'], ['1280-dunkel', { width: 1280, height: 900 }, 'dark']];
-  let total = 0; const summary = []; const smallBy = new Map();
-  for (const [vname, viewport, scheme] of variants) {
-    const ctx = await browser.newContext({ viewport, colorScheme: scheme, serviceWorkers: 'block' });
-    const p = await ctx.newPage(); const errs = [];
+  let total = 0; const summary = [], smallBy = new Map(), jobs = [];
+  const nur = process.env.NUR ? new RegExp(process.env.NUR) : null; /* NUR='390-hell · book' */
+  const probe = await browser.newPage(); await probe.route(u => !u.href.startsWith(base), r => r.abort()); await probe.goto(base + '/index.html'); const designs = await designsOf(probe); await probe.close();
+  variants.forEach(v => (designs.length ? designs : ['standard']).forEach(d => jobs.push([...v, d])));
+  async function pruefe([vname, viewport, scheme, d]) {
+    const wo = vname + ' · ' + d; if (nur && !nur.test(wo)) return;
+    const ctx = await browser.newContext({ viewport, colorScheme: scheme, serviceWorkers: 'block', reducedMotion: 'reduce' });
+    const p = await ctx.newPage(); const errs = []; p.setDefaultTimeout(10000);
     p.on('pageerror', e => errs.push(e.message));
-    await p.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
-    await p.goto(base + '/index.html');
-    const designs = await designsOf(p); const list = designs.length ? designs : ['standard'];
-    for (const d of list) {
-      if (d !== 'standard') { await p.goto(base + '/index.html'); await chooseDesign(p, d); }
-      for (const [name, open] of views) {
-        try { await open(p); } catch (e) { summary.push(vname + ' · ' + d + ' · ' + name + ': Ansicht nicht erreichbar (' + e.message.split('\n')[0] + ')'); continue; }
-        await p.waitForTimeout(150);
-        const r = await p.evaluate(inspect);
-        const foc = name === 'start' ? await focusCheck(p) : 'ok';
-        const n = r.contrast.length + r.small.length + r.unnamed.length + r.overlap.length + r.seeThrough.length + (r.overflow > 0 ? 1 : 0) + (foc !== 'ok' ? 1 : 0);
-        total += n; r.small.forEach(c => { const k = c.sel + ' (' + c.h + ' px hoch)'; smallBy.set(k, (smallBy.get(k) || 0) + 1); });
-        if (OUT) await p.screenshot({ path: path.join(OUT, [vname, d, name].join('_') + '.png'), fullPage: true });
-        if (n) summary.push(vname + ' · ' + d + ' · ' + name + ': ' + [
-          r.overflow > 0 ? 'Seite ' + r.overflow + ' px zu breit' : '',
-          r.overlap.length ? r.overlap.length + '× Überlappung (' + r.overlap.slice(0, 3).join('; ') + ')' : '',
-          r.seeThrough.length ? 'durchscheinend: ' + r.seeThrough.slice(0, 3).join('; ') : '',
-          r.contrast.length ? r.contrast.length + '× Kontrast (z. B. ' + r.contrast.slice(0, 3).map(c => c.sel + ' ' + c.ratio + ':1 statt ' + c.need + ' „' + c.text + '“').join('; ') + ')' : '',
-          r.small.length ? r.small.length + '× Tippfläche < 44 px (z. B. ' + r.small.slice(0, 3).map(c => c.sel + ' ' + c.w + '×' + c.h).join('; ') + ')' : '',
-          r.unnamed.length ? r.unnamed.length + '× ohne Namen (' + r.unnamed.slice(0, 3).join(', ') + ')' : '',
-          foc !== 'ok' ? foc : ''].filter(Boolean).join(' | '));
-      }
+    await ctx.route(u => !u.href.startsWith(base), r => r.abort()); /* nur lokale Dateien: kein Warten auf fremde Server */
+    await p.goto(base + '/index.html'); await seed(p); if (d !== 'standard') await chooseDesign(p, d);
+    for (const [name, open] of views) {
+      try { await open(p); } catch (e) { total++; summary.push(wo + ' · ' + name + ': Ansicht nicht erreichbar (' + e.message.split('\n')[0] + ')'); await p.goto('about:blank'); continue; }
+      await p.waitForTimeout(150);
+      /* alles aufklappen: auch Inhalte in Ebenen werden geprüft */
+      await p.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; })); await p.waitForTimeout(100);
+      const r = await p.evaluate(inspect);
+      const zu = await p.evaluate(verdeckt); r.overlap.push(...zu.map(x => 'am Seitenende verdeckt: ' + x));
+      const foc = name === 'start' ? await focusCheck(p) : 'ok';
+      const n = r.contrast.length + r.small.length + r.unnamed.length + r.overlap.length + r.seeThrough.length + (r.overflow > 0 ? 1 : 0) + (foc !== 'ok' ? 1 : 0);
+      total += n; r.small.forEach(c => { const k = c.sel + ' (' + c.h + ' px hoch)'; smallBy.set(k, (smallBy.get(k) || 0) + 1); });
+      if (OUT) await p.screenshot({ path: path.join(OUT, [vname, d, name].join('_') + '.png'), fullPage: true });
+      if (n) summary.push(wo + ' · ' + name + ': ' + [
+        r.overflow > 0 ? 'Seite ' + r.overflow + ' px zu breit' : '',
+        r.overlap.length ? r.overlap.length + '× Überlappung (' + r.overlap.slice(0, 3).join('; ') + ')' : '',
+        r.seeThrough.length ? 'durchscheinend: ' + r.seeThrough.slice(0, 3).join('; ') : '',
+        r.contrast.length ? r.contrast.length + '× Kontrast (z. B. ' + r.contrast.slice(0, 3).map(c => c.sel + ' ' + c.ratio + ':1 statt ' + c.need + ' „' + c.text + '“').join('; ') + ')' : '',
+        r.small.length ? r.small.length + '× Tippfläche < 44 px (z. B. ' + r.small.slice(0, 3).map(c => c.sel + ' ' + c.w + '×' + c.h).join('; ') + ')' : '',
+        r.unnamed.length ? r.unnamed.length + '× ohne Namen (' + r.unnamed.slice(0, 3).join(', ') + ')' : '',
+        foc !== 'ok' ? foc : ''].filter(Boolean).join(' | '));
     }
-    if (errs.length) summary.push(vname + ': JavaScript-Fehler: ' + errs.join(' / '));
+    if (errs.length) { total += errs.length; summary.push(wo + ': JavaScript-Fehler: ' + errs.join(' / ')); }
     await ctx.close();
   }
+  /* Darstellungen × Breiten unabhängig voneinander, höchstens vier gleichzeitig */
+  await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) await pruefe(jobs.shift()); }));
+  summary.sort();
   await browser.close(); srv.close();
   console.log(summary.length ? 'UI-Prüfung, Befunde:\n- ' + summary.join('\n- ') : 'UI-Prüfung: keine Befunde.');
   if (smallBy.size) console.log('Kleine Tippflächen nach Element (Anzahl Fundstellen):\n- ' + [...smallBy].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, v]) => v + '× ' + k).join('\n- '));
