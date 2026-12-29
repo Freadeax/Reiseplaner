@@ -38,6 +38,22 @@ const a = context.window.__app;
   assert.equal(a.budgetCheck(t).devs.length, 1);
   a.setLedger(t, k2, 'status', 'gebucht');
   assert.equal(a.budgetCheck(t).fixed, 87, 'gebuchter Status zählt mit Betrag');
+  /* Ein Urteil für alle Ansichten: Offenes verhindert „im Budget“, auch wenn die Summe passt */
+  {
+    const s = a.silvesterTemplate(), vorher = JSON.stringify(s), u = a.budgetUrteil(s), n = a.openCosts(s).length;
+    assert(n > 0 && a.cost(s).total < s.budget, 'Beispiel: Summe unter Budget, Angaben offen');
+    assert.equal(u.state, 'unsicher'); assert.equal(u.open, n); assert.equal(u.left, s.budget - a.cost(s).total);
+    assert(u.text.includes('noch nicht sicher im Budget') && u.text.includes(n + ' Angaben offen'), u.text); assert.equal(u.color, 'var(--warn)', 'nie grün');
+    assert(a.budgetSection(s).includes('Noch nicht sicher im Budget:'));
+    assert(/class="budget-bar" style="--ok:var\(--warn\)"/.test(a.budgetSection(s)), 'Balken nicht grün, solange etwas offen ist');
+    assert(a.budgetSection(s).includes('<div class="kpis" style="--ok:var(--warn)">'), 'Legende hat dieselbe Farbe wie der Balken');
+    const ueber = a.tUeber(s); assert(ueber.includes('data-budget-state="unsicher"') && ueber.includes('noch nicht sicher im Budget'), 'Überblick sagt dasselbe');
+    assert.equal(JSON.stringify(s), vorher, 'Reise unverändert');
+    s.budget = 100; assert.equal(a.budgetUrteil(s).state, 'ueber'); assert(a.budgetUrteil(s).text.includes('dazu ' + n + ' Angaben offen'));
+    s.budget = 0; assert.equal(a.budgetUrteil(s).state, 'ohne'); assert.equal(a.budgetUrteil(s).left, null);
+    const zu = a.newTrip({ budget: 1000, persons: 2, nights: 0, travel: 'bahn', ticket: 50 });
+    assert.deepEqual(Array.from(a.openCosts(zu)), []); assert.equal(a.budgetUrteil(zu).state, 'im', 'nichts offen: im Budget'); assert(a.budgetSection(zu).includes('Spielraum im Budget') && !a.budgetSection(zu).includes('--warn'));
+  }
   /* Über Budget */
   t.budget = 10; x = a.budgetCheck(t);
   assert(x.over && x.left < 0);

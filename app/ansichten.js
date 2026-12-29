@@ -139,9 +139,9 @@ function nextStepsBlock(t){
 /* Überblick (pakete/aufbau A2): eine Liste „Als Nächstes“ statt Fahrplan, „Was jetzt sinnvoll ist“, Plan-Check und Nächste Schritte;
    Kosten nur kurz mit Weg zur Aufstellung; Ort, Unterkunft und Paket als eine kompakte Zeile. */
 function tUeber(t){
-  const c=cost(t), b=num(t.budget,0), pl=placeOf(t), st=stayOf(t), pk=PKGS.find(p=>p.id===t.packageId), oc=openCosts(t);
+  const c=cost(t), b=num(t.budget,0), pl=placeOf(t), st=stayOf(t), pk=PKGS.find(p=>p.id===t.packageId), oc=openCosts(t), bu=budgetUrteil(t,c,oc);
   return journalRetro(t)+todayBlock(t)+naechstesBlock(t)+'<section class="block"><div class="between"><h2>Kosten</h2><button type="button" class="btn ghost sm" data-go="r-'+t.id+'-kosten">Aufstellung</button></div><div class="kpis"><div class="kpi"><small>Geplant gesamt</small><b class="num">'+eur(c.total)+'</b><small>'+eur(c.total/c.P)+' pro Person · '+c.N+' Nächte, '+c.P+' Personen</small></div>'+
-  '<div class="kpi"><small>Budget</small><b class="num" style="color:'+(b&&c.total>b?'var(--bad)':'var(--ok)')+'">'+(b?eur(b-c.total):'–')+'</b><small>'+(b?(c.total>b?'über':'übrig von')+' '+eur(b):'kein Budget gesetzt')+(oc.length?' · noch '+oc.length+(oc.length===1?' Angabe':' Angaben')+' offen':'')+'</small></div></div>'+
+  '<div class="kpi" data-budget-state="'+bu.state+'"><small>Budget</small><b class="num" style="color:'+bu.color+'">'+(bu.left==null?'–':eur(Math.abs(bu.left)))+'</b><small>'+esc(bu.text)+'</small></div></div>'+
   stackBar(c)+(c.saved?'<p class="small" style="color:var(--ok)">Durch die Gästekarte spart ihr beim Skipass ≈ '+eur(c.saved)+'.</p>':'')+'</section>'+
   legsBlock(t)+(typeof stilBlock==='function'?stilBlock(t):'')+(typeof pwWuenscheBlock==='function'?pwWuenscheBlock(t):'')+(typeof gemeinsamBlock==='function'?gemeinsamBlock(t):'')+
   '<section class="block"><div class="between"><h2>Euer Plan</h2><button type="button" class="btn ghost sm" data-go="r-'+t.id+'-unterkunft">Ändern</button></div><div class="plan-mini">'+
@@ -164,7 +164,7 @@ function tAngebote(t){
   (list.length?'<div class="grid wide">'+list.map(x=>{const p=x.p,pl=PLACES[p.place],st=STAYS.find(s=>s.id===p.stay),active=t.packageId===p.id;
    return '<div class="card'+(active?' sel':'')+'"><div class="between"><span class="eyebrow">'+esc(pl.name)+'</span><span class="badge'+(p.kurs?' plus':' ok')+'">'+(p.kurs?'mit Kurs':'ohne Kurs')+'</span></div><h3>'+esc(p.name)+'</h3><p class="small">'+esc(p.pitch)+'</p>'+
    '<p class="small muted">'+esc(st.name)+' · '+p.items.length+' Programmpunkte</p><div class="badges">'+p.focus.map(f=>'<span class="badge">'+FOCUS[f]+'</span>').join('')+'</div>'+
-   '<div class="foot"><span class="price num" style="color:'+(b&&x.tot>b?'var(--bad)':'var(--ok)')+'">'+eur(x.tot)+'</span>'+
+   '<div class="foot"><span class="price num" style="color:'+(b&&x.tot>b?'var(--bad)':'var(--ink)')+'">≈ '+eur(x.tot)+'</span>'+
    (active?'<span class="badge ok">übernommen</span>':(UI.confirm==='pkg-'+p.id?'<button type="button" class="btn sm" data-act="pkg-apply" data-val="'+p.id+'">Ja, ersetzen</button><button type="button" class="btn ghost sm" data-act="pkg-cancel">Nein</button>':'<button type="button" class="btn sm" data-act="pkg-ask" data-val="'+p.id+'">Übernehmen</button>'))+
    '<button type="button" class="btn ghost sm" data-act="pkg-view" data-val="'+p.id+'">Ablauf</button></div></div>'}).join('')+'</div>':'<div class="empty">Kein Angebot passt zu diesen Filtern.</div>')+'</section>';
 }
@@ -703,8 +703,8 @@ function render(){
 function renderDock(){
   const t=UI.view==='reise'?cur():null, d=$('#dock');
   if(!t){d.hidden=true;return}
-  const c=cost(t), b=num(t.budget,0);
-  d.hidden=false;$('#dock-nm').textContent=t.title;$('#dock-sum').textContent=eur(c.total)+(b?' / '+eur(b):'');
-  const bar=$('#dock-bar');bar.className='bar'+(b&&c.total>b?' bad':b&&c.total>b*.92?' warn':'');bar.querySelector('i').style.width=(b?Math.min(100,c.total/b*100):0)+'%';
+  const c=cost(t), b=num(t.budget,0), u=budgetUrteil(t,c);
+  d.hidden=false;$('#dock-nm').textContent=t.title;$('#dock-sum').textContent=eur(c.total)+(b?' / '+eur(b):'')+(u.open?' · '+u.open+' offen':'');
+  const bar=$('#dock-bar');bar.className='bar'+(u.state==='ueber'?' bad':u.state==='unsicher'||b&&c.total>b*.92?' warn':'');bar.querySelector('i').style.width=(b?Math.min(100,c.total/b*100):0)+'%';
 }
 

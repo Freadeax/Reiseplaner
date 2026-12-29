@@ -128,19 +128,30 @@ function budgetCheck(t,now){
     cats:list,devs,unrecorded:f.rows.filter(r=>!r.orphan&&r.amount==null&&r.status!=='gebucht').length,
     phase:ph?ph.phase:null,P,days};
 }
+/* Ein Urteil für alle Ansichten (Projektregel: offene Pflichtkosten verhindern „im Budget“). Rechnet nichts selbst: Summe aus cost(t),
+   offene Angaben aus openCosts(t), Regel aus RPV5.budgetVerdict. state: ohne | ueber | unsicher | im. */
+function budgetUrteil(t,c,oc){
+  const b=num(t.budget,0),total=(c||cost(t)).total,open=(oc||openCosts(t)).length,offen=open+(open===1?' Angabe offen':' Angaben offen');
+  if(!(b>0))return {state:'ohne',budget:0,left:null,open,offen,text:'kein Budget gesetzt',color:'var(--ink)'};
+  const state=typeof V5!=='undefined'&&V5?V5.budgetVerdict(total,open?[offen]:[],b).state:total>b+0.005?'ueber':open?'unsicher':'im';
+  return {state,budget:b,left:b-total,open,offen,
+    text:state==='ueber'?'über '+eur(b)+(open?' · dazu '+offen:''):state==='unsicher'?'rechnerisch frei von '+eur(b)+' · noch nicht sicher im Budget: '+offen:'frei von '+eur(b)+' · im Budget',
+    color:state==='ueber'?'var(--bad)':state==='unsicher'?'var(--warn)':'var(--ok)'};
+}
 function budgetSection(t,now){
-  const x=budgetCheck(t,now);
+  const x=budgetCheck(t,now),u=budgetUrteil(t);
   const pct=v=>Math.round(v*100)+' %';
-  const head=x.budget?(x.over?'<b>'+eur(-x.left)+' über dem Budget</b> von '+eur(x.budget):'Noch <b>'+eur(x.left)+'</b> Spielraum im Budget von '+eur(x.budget)+' · etwa '+eur(x.leftPerPersonDay)+' pro Person und Tag'):'Kein Budget angegeben. <button type="button" class="lnk" data-act="edit-trip">Budget in den Eckdaten eintragen</button>';
+  const head=x.budget?(x.over?'<b>'+eur(-x.left)+' über dem Budget</b> von '+eur(x.budget):(u.state==='unsicher'?'Rechnerisch <b>'+eur(x.left)+'</b> Spielraum bis '+eur(x.budget)+', etwa '+eur(x.leftPerPersonDay)+' pro Person und Tag. <b>Noch nicht sicher im Budget:</b> '+u.offen+'.':'Noch <b>'+eur(x.left)+'</b> Spielraum im Budget von '+eur(x.budget)+' · etwa '+eur(x.leftPerPersonDay)+' pro Person und Tag')):'Kein Budget angegeben. <button type="button" class="lnk" data-act="edit-trip">Budget in den Eckdaten eintragen</button>';
+  const warnFarbe=u.state==='unsicher'?' style="--ok:var(--warn)"':''; /* Balken und Legende gemeinsam */
   const fixShare=x.total>0?Math.max(0,Math.min(100,x.fixed/x.total*100)):0;
-  const bar=x.budget?'<div class="budget-bar'+(x.over?' over':'')+'" role="img" aria-label="Plan '+pct(x.share)+' des Budgets, davon fest '+eur(x.fixed)+'"><span style="width:'+Math.min(100,x.share*100).toFixed(1)+'%"><i style="width:'+fixShare.toFixed(1)+'%"></i></span></div><p class="small muted">Plan '+eur(x.total)+' = '+pct(x.share)+' des Budgets'+(x.over?' (über 100 %)':'')+'.</p>':'';
+  const bar=x.budget?'<div class="budget-bar'+(x.over?' over':'')+'"'+warnFarbe+' role="img" aria-label="Plan '+pct(x.share)+' des Budgets, davon fest '+eur(x.fixed)+(u.state==='unsicher'?', noch nicht sicher im Budget':'')+'"><span style="width:'+Math.min(100,x.share*100).toFixed(1)+'%"><i style="width:'+fixShare.toFixed(1)+'%"></i></span></div><p class="small muted">Plan '+eur(x.total)+' = '+pct(x.share)+' des Budgets'+(x.over?' (über 100 %)':'')+'.</p>':'';
   const moved=x.cats.filter(k=>k.fixed||k.paid||Math.abs(num(k.now,0)-num(k.plan,0))>0.005).length;
   const rows=x.cats.map(k=>'<tr><td>'+esc(k.label)+'</td><td class="r">'+eur(k.plan)+'</td><td class="r">'+eur(k.now)+'</td><td class="r">'+(k.fixed?eur(k.fixed):'–')+'</td><td class="r">'+(k.paid?eur(k.paid):'–')+'</td></tr>').join('');
   const retro=x.phase==='nach'?'<h3>Rückblick</h3><p class="small">Ursprünglicher Plan '+eur(x.plan)+' · mit erfassten Beträgen '+eur(x.total)+' · bezahlt '+eur(x.paid)+(x.total-x.plan?' · Abweichung <b>'+(x.total>x.plan?'+':'−')+eur(Math.abs(x.total-x.plan))+'</b>':'')+'.</p>'+
    (x.unrecorded?'<p class="small muted">'+x.unrecorded+' Posten ohne erfassten Betrag zählen weiter mit ihrem Planwert. Tatsächliche Beträge unter „Buchungen & Zahlungen“ nachtragen, damit der Rückblick stimmt.</p>':'<p class="small muted">Alle Posten haben einen erfassten Betrag.</p>')+splitRetro(t):'';
   const devs=x.devs.length?'<h3>Abweichungen vom Plan</h3><ul class="plain">'+x.devs.slice(0,6).map(d=>'<li>'+esc(d.label)+': geplant '+eur(d.plan)+', erfasst '+eur(d.actual)+' <b>('+(d.diff>0?'+':'−')+eur(Math.abs(d.diff))+(d.diff>0?' teurer':' günstiger')+')</b></li>').join('')+'</ul>':'';
   return '<section class="block" data-budget><h2>Budget</h2><p class="budget-head">'+head+'</p>'+bar+
-   '<div class="kpis"><div class="kpi"><small><i class="sw sw-fest" aria-hidden="true"></i>Fest</small><b class="num">'+eur(x.fixed)+'</b><small>gebucht oder Betrag erfasst</small></div><div class="kpi"><small><i class="sw sw-plan" aria-hidden="true"></i>Noch geschätzt</small><b class="num">'+eur(x.estimated)+'</b><small>Planwerte, können sich ändern</small></div>'+(x.reserve?'<div class="kpi"><small>Puffer</small><b class="num">'+eur(x.reserve)+'</b><small>Reserve, kein fester Posten</small></div>':'')+'</div>'+
+   '<div class="kpis"'+warnFarbe+'><div class="kpi"><small><i class="sw sw-fest" aria-hidden="true"></i>Fest</small><b class="num">'+eur(x.fixed)+'</b><small>gebucht oder Betrag erfasst</small></div><div class="kpi"><small><i class="sw sw-plan" aria-hidden="true"></i>Noch geschätzt</small><b class="num">'+eur(x.estimated)+'</b><small>Planwerte, können sich ändern</small></div>'+(x.reserve?'<div class="kpi"><small>Puffer</small><b class="num">'+eur(x.reserve)+'</b><small>Reserve, kein fester Posten</small></div>':'')+'</div>'+
    /* Bedienung: Solange nichts fest, bezahlt oder verändert ist, wiederholt die Tabelle nur die Aufstellung darunter und bleibt zugeklappt. */
    (rows?(typeof fold==='function'?fold('budget-bereiche','Je Bereich',moved?moved+(moved===1?' Bereich':' Bereiche')+' mit festen oder geänderten Beträgen':'Plan, aktuell, fest und bezahlt','<div class="tbl-wrap"><table><caption class="small muted">Je Bereich: ursprünglicher Plan, aktueller Stand, davon fest und bezahlt</caption><thead><tr><th>Bereich</th><th class="r">Plan</th><th class="r">Aktuell</th><th class="r">Fest</th><th class="r">Bezahlt</th></tr></thead><tbody>'+rows+'</tbody></table></div>',{open:moved>0}):'<div class="tbl-wrap"><table><caption class="small muted">Je Bereich: ursprünglicher Plan, aktueller Stand, davon fest und bezahlt</caption><thead><tr><th>Bereich</th><th class="r">Plan</th><th class="r">Aktuell</th><th class="r">Fest</th><th class="r">Bezahlt</th></tr></thead><tbody>'+rows+'</tbody></table></div>'):'')+
    devs+(typeof istSection==='function'?istSection(t,now):'')+retro+'</section>';
