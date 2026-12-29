@@ -1,5 +1,9 @@
-# Projektstand · 16.11.2026
+# Projektstand · 29.12.2026
 
+## Test „Storno heute“ mit festem Stichtag (Claude, 29.12.)
+
+`tests/format5-more.cjs` verglich eine Frist vom 10.12.2026 mit der echten Uhr und scheiterte seit dem 11.12., damit wäre jede Veröffentlichung über „Tests & Pages“ blockiert gewesen. Jetzt fester Stichtag, geprüft vor und nach Ablauf der Frist (kostenlos, danach 50 % = 120 €). App-Code unverändert.
+Tests (29.12., Cloud-Container): `npm test`, `build`, `check:artifact`, `test:format5-browser` grün. Nicht getestet: übrige Browser-Tests, Datenbank, iPhone.
 
 ## Gemeinsam planen: Stimmen ohne eigene Echtzeit-Tabelle (Claude, 17.11.)
 

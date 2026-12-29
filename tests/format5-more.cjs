@@ -115,7 +115,13 @@ const party = [{ id: 'pphil', name: 'Philipp' }, { id: 'ppart', name: 'Partnerin
     assert.equal(after.ledger['xc:kurs'].amount, 240, 'Posten sonst unverändert');
     const now = new Date('2026-11-20T10:00:00Z');
     assert.equal(a.deadlines(after, now).find(d => d.id === 'cancel:xc:kurs:1').amount, 120, '50 % von 240 €');
-    assert(/Storno heute: noch \d+ Tage kostenlos/.test(run('f5LedgerCancel')(after, 'xc:kurs')));
+    /* „Storno heute“ liest die Uhr der App: fester Stichtag, sonst scheitert der Test ab dem 11.12.2026 */
+    const stornoAm = tag => {
+      run('globalThis.__echteUhr=Date.now;Date.now=()=>' + Date.parse(tag));
+      try { return run('f5LedgerCancel')(after, 'xc:kurs'); } finally { run('Date.now=globalThis.__echteUhr;delete globalThis.__echteUhr'); }
+    };
+    assert(/Storno heute: noch 20 Tage kostenlos/.test(stornoAm('2026-11-20T10:00:00Z')), 'vor Ablauf kostenlos');
+    assert(/Storno heute: Stornogebühr 50 % = 120,00 €/.test(stornoAm('2026-12-11T10:00:00Z')), 'nach Ablauf 50 % von 240 €');
     /* Status ändern behält die Bedingungen */
     a.setLedger(after, 'xc:kurs', 'paid', '100'); a.Store.put(after);
     assert(a.Store.get(t.id).ledger['xc:kurs'].cancelTerms, 'setLedger behält cancelTerms');
