@@ -67,8 +67,8 @@ function inspect() {
     if (el.classList.contains('skip-link')) return; /* Sprunglink erscheint erst bei Tastaturfokus */
     const isCheck = el.tagName === 'INPUT' && /checkbox|radio/.test(el.type) && el.closest('label');
     if (!inline && !isCheck && (r.height < 44 - 0.5 || r.width < 44 - 0.5)) out.small.push({ sel: sel(el), w: Math.round(r.width), h: Math.round(r.height), text: (el.textContent || el.value || '').trim().slice(0, 30) });
-    const name = (el.getAttribute('aria-label') || el.textContent || el.getAttribute('title') || el.value || (el.labels && el.labels[0] && el.labels[0].textContent) || el.getAttribute('placeholder') || '').trim();
-    if (!name && !(el.closest('label') && el.closest('label').textContent.trim())) out.unnamed.push(sel(el));
+    const name = (el.getAttribute('aria-label') || (/^(SELECT|TEXTAREA)$/.test(el.tagName) ? '' : el.textContent) || el.getAttribute('title') || (/^(submit|button|reset)$/.test(el.type) && el.tagName === 'INPUT' ? el.value : '') || (el.labels && el.labels[0] && el.labels[0].textContent) || (el.getAttribute('aria-labelledby') || '').split(/\s+/).map(i => (document.getElementById(i) || {}).textContent || '').join(' ') || '').trim(); /* Wert und Platzhalter sind kein Name */
+    if (!name && !(el.closest('label') && el.closest('label').textContent.trim())) out.unnamed.push(sel(el) + (el.getAttribute('data-f') ? '[data-f=' + el.getAttribute('data-f') + ']' : ''));
   });
   /* Überlappung: sichtbare Bedienelemente, die sich überdecken (Inhalte zugeklappter <details> zählen nicht) */
   const shown = el => { const d = el.closest('details:not([open])'); return visible(el) && !(d && !el.closest('summary')); };
@@ -94,7 +94,7 @@ function inspect() {
 function verdeckt() {
   if (document.querySelector('.sheet')) return [];
   window.scrollTo(0, document.documentElement.scrollHeight);
-  const leisten = [...document.querySelectorAll('body *')].filter(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return c.position === 'fixed' && c.visibility !== 'hidden' && c.display !== 'none' && r.height > 20 && r.height < innerHeight / 2 && r.bottom > innerHeight - 40; });
+  const leisten = [...document.querySelectorAll('body *')].filter(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return ['fixed', 'sticky'].includes(c.position) && c.visibility !== 'hidden' && c.display !== 'none' && r.height > 20 && r.height < innerHeight / 2 && r.bottom > innerHeight - 40; });
   const out = [];
   document.querySelectorAll('#view button, #view a[href], #view input, #view select, #view textarea, #view summary').forEach(el => {
     const d = el.closest('details:not([open])'); if (d && !el.closest('summary') || leisten.some(l => l.contains(el))) return;
@@ -132,7 +132,10 @@ async function focusCheck(p) {
     const t = a.silvesterTemplate(); t.id = 'taudit'; t.stayQuote = 640; a.Store.put(t);
     a.Store.put(a.newTrip({ id: 'tmorgen', title: 'Kurzer Ausflug', dateMode: 'fix', start: tag(1), end: tag(2), nights: 1, travel: 'bahn' }));
   });
-  const route = (name, hash, wait) => [name, async p => { await p.goto(base + '/index.html#' + hash); await p.waitForSelector(wait || '#view h1'); }];
+  const route = (name, hash, wait) => [name, async p => { await p.goto(base + '/index.html#' + hash); await p.waitForSelector(wait || '#view h1');
+    /* Adresse wirklich angekommen? Unbekannte Adressen fallen sonst still auf die Startseite zurück. */
+    const m = /^r-([a-z0-9]+)-([a-z]+)$/.exec(hash), soll = m ? 'reise ' + m[1] + ' ' + m[2] : hash.startsWith('ziel-') ? 'entdecken' : hash, ist = await p.evaluate(() => UI.view === 'reise' ? 'reise ' + UI.tid + ' ' + UI.tab : UI.view);
+    if (ist !== soll) throw new Error('angekommen in „' + ist + '“ statt „' + soll + '“'); }];
   const views = [
     route('start', 'reisen'), route('entdecken', 'entdecken', '[data-act="cat-search"]'), route('ziel-blatt', 'ziel-harz', '.sheet h2'), route('neu', 'neu'), route('planen', 'planen'),
     ...['ueber', 'plan', 'kosten', 'unterkunft', 'check', 'notiz', 'mappe'].map(k => route('reise-' + k, 'r-taudit-' + k, '.trip-content')),
@@ -140,12 +143,12 @@ async function focusCheck(p) {
     route('heute', 'heute', '[data-heute-vorabend]'), route('erinnerungen', 'erinnerungen'), route('konto', 'konto')
   ];
   const variants = [['1280-hell', { width: 1280, height: 900 }, 'light'], ['390-hell', { width: 390, height: 844 }, 'light'], ['320-dunkel', { width: 320, height: 640 }, 'dark'], ['1280-dunkel', { width: 1280, height: 900 }, 'dark']];
-  let total = 0; const summary = [], smallBy = new Map(), jobs = [];
+  let total = 0, geprueft = 0; const summary = [], smallBy = new Map(), jobs = [];
   const nur = process.env.NUR ? new RegExp(process.env.NUR) : null; /* NUR='390-hell · book' */
   const probe = await browser.newPage(); await probe.route(u => !u.href.startsWith(base), r => r.abort()); await probe.goto(base + '/index.html'); const designs = await designsOf(probe); await probe.close();
   variants.forEach(v => (designs.length ? designs : ['standard']).forEach(d => jobs.push([...v, d])));
   async function pruefe([vname, viewport, scheme, d]) {
-    const wo = vname + ' · ' + d; if (nur && !nur.test(wo)) return;
+    const wo = vname + ' · ' + d; if (nur && !nur.test(wo)) return; geprueft++;
     const ctx = await browser.newContext({ viewport, colorScheme: scheme, serviceWorkers: 'block', reducedMotion: 'reduce' });
     const p = await ctx.newPage(); const errs = []; p.setDefaultTimeout(10000);
     p.on('pageerror', e => errs.push(e.message));
@@ -176,6 +179,7 @@ async function focusCheck(p) {
   }
   /* Darstellungen × Breiten unabhängig voneinander, höchstens vier gleichzeitig */
   await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) await pruefe(jobs.shift()); }));
+  if (nur && !geprueft) { console.error('NUR passt auf keine Fassung.'); process.exit(1); }
   summary.sort();
   await browser.close(); srv.close();
   console.log(summary.length ? 'UI-Prüfung, Befunde:\n- ' + summary.join('\n- ') : 'UI-Prüfung: keine Befunde.');

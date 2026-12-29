@@ -60,7 +60,7 @@ function tripForm(t,prefix){
   const group=(title,body)=>'<div class="form-group"><h3 class="form-group-title">'+title+'</h3>'+body+'</div>';
   return '<div class="stack form-groups">'+
   group('Was für eine Reise?',
-   '<div class="fld"><span>Name der Reise</span><input type="text" data-f="title" value="'+esc(t.title)+'" maxlength="80"></div>'+
+   '<label class="fld"><span>Name der Reise</span><input type="text" data-f="title" value="'+esc(t.title)+'" maxlength="80"></label>'+
    '<div class="fld"><span>Art</span><div class="opts">'+Object.keys(TYPES).map(k=>opt(prefix+'type',k,TYPES[k],'',t.type===k)).join('')+'</div>'+(typeof stilHinweis==='function'?stilHinweis(t):'')+'</div>')+
   group('Wann?',
    '<div class="fld"><span>Zeitraum</span><div class="opts">'+opt(prefix+'dm','fix','Festes Datum','von – bis',dm==='fix')+opt(prefix+'dm','flex','Nur Zeitraum','Monat + Nächte',dm==='flex')+opt(prefix+'dm','open','Noch offen','nur Dauer',dm==='open')+'</div></div>'+
