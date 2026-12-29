@@ -1,5 +1,7 @@
 # Roadmap
 
+Aktueller Plan für alle Bereiche seit 29.12.2026: [PAIEF_ROADMAP.md](PAIEF_ROADMAP.md) mit [Einzelroadmaps](PAIEF_ROADMAP_TIEFE.md). Darunter stehen die früheren Einträge.
+
 ## Startseite für Suche und Link-Vorschau · 16.11.2026
 
 Vor dem JavaScript steht jetzt eine echte Startseite im Quelltext, dazu Titel, Beschreibung, Open Graph mit Vorschaubild, robots.txt und sitemap.xml (`docs/STATUS.md`). Als Nächstes: eigener Seitentitel je Ansicht (z. B. „Entdecken · Reiseplaner“), Manifest und App-Symbole im Reisetagebuch-Stil, Sitemap in der Google Search Console eintragen (Philipp), mit eigener Domain oder Cloudflare Pages `RP_PUBLIC_URL` setzen, damit robots.txt greift.
