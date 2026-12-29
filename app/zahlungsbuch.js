@@ -128,10 +128,20 @@ function budgetCheck(t,now){
     cats:list,devs,unrecorded:f.rows.filter(r=>!r.orphan&&r.amount==null&&r.status!=='gebucht').length,
     phase:ph?ph.phase:null,P,days};
 }
+/* Ein Urteil für alle Ansichten (Projektregel: offene Pflichtkosten verhindern „im Budget“). Rechnet nichts selbst: Summe aus cost(t),
+   offene Angaben aus openCosts(t), Regel aus RPV5.budgetVerdict. state: ohne | ueber | unsicher | im. */
+function budgetUrteil(t,c,oc){
+  const b=num(t.budget,0),total=(c||cost(t)).total,open=(oc||openCosts(t)).length,offen=open+(open===1?' Angabe offen':' Angaben offen');
+  if(!(b>0))return {state:'ohne',budget:0,left:null,open,offen,text:'kein Budget gesetzt',color:'var(--ink)'};
+  const state=typeof V5!=='undefined'&&V5?V5.budgetVerdict(total,open?[offen]:[],b).state:total>b+0.005?'ueber':open?'unsicher':'im';
+  return {state,budget:b,left:b-total,open,offen,
+    text:state==='ueber'?'über '+eur(b)+(open?' · dazu '+offen:''):state==='unsicher'?'rechnerisch frei von '+eur(b)+' · noch nicht sicher im Budget: '+offen:'frei von '+eur(b)+' · im Budget',
+    color:state==='ueber'?'var(--bad)':state==='unsicher'?'var(--warn)':'var(--ok)'};
+}
 function budgetSection(t,now){
-  const x=budgetCheck(t,now);
+  const x=budgetCheck(t,now),u=budgetUrteil(t);
   const pct=v=>Math.round(v*100)+' %';
-  const head=x.budget?(x.over?'<b>'+eur(-x.left)+' über dem Budget</b> von '+eur(x.budget):'Noch <b>'+eur(x.left)+'</b> Spielraum im Budget von '+eur(x.budget)+' · etwa '+eur(x.leftPerPersonDay)+' pro Person und Tag'):'Kein Budget angegeben. <button type="button" class="lnk" data-act="edit-trip">Budget in den Eckdaten eintragen</button>';
+  const head=x.budget?(x.over?'<b>'+eur(-x.left)+' über dem Budget</b> von '+eur(x.budget):(u.state==='unsicher'?'Rechnerisch <b>'+eur(x.left)+'</b> Spielraum bis '+eur(x.budget)+', etwa '+eur(x.leftPerPersonDay)+' pro Person und Tag. <b>Noch nicht sicher im Budget:</b> '+u.offen+'.':'Noch <b>'+eur(x.left)+'</b> Spielraum im Budget von '+eur(x.budget)+' · etwa '+eur(x.leftPerPersonDay)+' pro Person und Tag')):'Kein Budget angegeben. <button type="button" class="lnk" data-act="edit-trip">Budget in den Eckdaten eintragen</button>';
   const fixShare=x.total>0?Math.max(0,Math.min(100,x.fixed/x.total*100)):0;
   const bar=x.budget?'<div class="budget-bar'+(x.over?' over':'')+'" role="img" aria-label="Plan '+pct(x.share)+' des Budgets, davon fest '+eur(x.fixed)+'"><span style="width:'+Math.min(100,x.share*100).toFixed(1)+'%"><i style="width:'+fixShare.toFixed(1)+'%"></i></span></div><p class="small muted">Plan '+eur(x.total)+' = '+pct(x.share)+' des Budgets'+(x.over?' (über 100 %)':'')+'.</p>':'';
   const moved=x.cats.filter(k=>k.fixed||k.paid||Math.abs(num(k.now,0)-num(k.plan,0))>0.005).length;
