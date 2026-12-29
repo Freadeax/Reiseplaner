@@ -113,4 +113,14 @@ assert.equal(jn.night, 155); assert.equal(jn.personNight, 77.5); assert.equal(jn
 const card = run('angebotKarteExtra')(cur, Object.assign(J(cur.offers[0]), { board: 'breakfast', minNights: 2 }));
 assert(/Frühstück inklusive/.test(card) && /mind\. 2 Nächte/.test(card) && /Preisverlauf: 2 Stände/.test(card) && /je Nacht/.test(card)); n++;
 assert(/Preis neu prüfen/.test(run('angebotKnoepfe')(cur, cur.offers[0]))); n++;
+/* 7 · Gebucht läuft nicht ab: Gültigkeit gilt nur bis zur Buchung */
+{
+  const g = a.silvesterTemplate(); g.offers = [offer(g, { validUntil: '2020-01-01', booked: true })]; g.activeOfferId = g.offers[0].id;
+  const passt = x => run('offerCurrent')(x, g), alt = /abgelaufen/;
+  assert.equal(passt(g.offers[0]), true); assert(!a.openCosts(g).some(x => alt.test(x)), 'gebucht: keine offene Angabe');
+  const o7 = extra => Object.assign(J(g.offers[0]), extra);
+  assert.equal(passt(o7({ booked: false })), false, 'ungebucht läuft ab');
+  assert.equal(passt(o7({ cancel: { on: '2020-01-02', fee: 0 } })), false, 'storniert zählt nicht als gebucht');
+  assert.equal(passt(o7({ persons: 5 })), false); assert.equal(passt(o7({ end: '2027-01-09' })), false, 'falsche Daten bleiben gemeldet'); n++;
+}
 console.log('Unterkunftsangebote: ' + n + ' Prüfungen bestanden (Link-Erkennung, Preisstände, gebucht bleibt, Format 5, Verpflegung, Mindestnächte, Vergleichbarkeit). Node-Test, kein Browser-/iPhone-Test.');
