@@ -10,7 +10,7 @@ Auftrag Philipp 29.12.: ganzes Projekt mit PAIEF überarbeiten und in die Tiefe 
 - **Entdecken:** Einzelwünsche und Rahmen starten zugeklappt, am Handy 3,5 statt 7,3 Bildschirmhöhen.
 - **Heute:** ab drei Tagen vor der Reise mit offenen Punkten und Anreisetag, auch neben einer laufenden Reise.
 - **Seitentitel** je Bereich, Manifest in den Farben des Reisetagebuchs.
-- **Noch nicht veröffentlicht:** offene Kostenangaben als geklärt abschließen (Roadmap A4), wartet auf Freigabe.
+- **Offene Kostenangaben klären (Roadmap A4, ändert das Budget-Urteil):** Parken/Maut, Gebühren, Strecke und Tarife lassen sich mit Betrag oder ausdrücklich ohne zusätzliche Kosten abschließen; erst dann ist eine Autoreise „im Budget“. Fehlende Preise sind nicht abhakbar. Änderungen an Ort, Unterkunft, Zeitraum oder Personen öffnen den Punkt wieder. Speicherung in `deadlineAck`, keine Migration. Philipp hat die Funktion noch nicht beurteilt.
 
 Tests (29.12., Cloud-Container): `npm test`, `test:zukunft` (20.01.2027, 01.07.2027, 29.02.2028), `build`, `check:artifact` grün; Klicktest-Teile „entdecken“ und „completion“ in Chromium grün (Desktop, 320 px dunkel). Jede Änderung von einem getrennten Prüf-Agenten durchgesehen, Befunde behoben. Nicht getestet: iPhone, Safari, Anmeldung in Produktion.
 

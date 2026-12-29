@@ -8,7 +8,7 @@ A: Geld, Termine, Prüfungen. B: Bedienung. C: Planung. D: Betrieb und Daten.
 | A1 | P1 | Prüfungen schnell und datumsfest: Veröffentlichungen scheitern nicht an abgelaufenen Testdaten | keine | erledigt 29.12.2026 |
 | A2 | P1 | Öffnungszeiten sind keine Dauer: Tagesplan meldet nur wirklich volle Tage | keine | erledigt 29.12.2026 |
 | A3 | P1 | Ein Budget-Urteil überall: Überblick, Kosten und Fußleiste sagen dasselbe | keine | erledigt 29.12.2026 |
-| A4 | P1 | Offene Angaben abschließen können: Ein geprüfter Punkt gilt als geklärt, „im Budget“ wird erreichbar | A3 | gebaut, wartet auf Freigabe von Philipp |
+| A4 | P1 | Offene Angaben abschließen können: Ein geprüfter Punkt gilt als geklärt, „im Budget“ wird erreichbar | A3 | umgesetzt 29.12.2026, Urteil von Philipp steht aus |
 | A5 | P2 | Teilzahlungen für alle Posten: Kurs, Skipass und Anreise wie die Unterkunft in Raten erfassen | A4 | offen |
 | A6 | P1 | Gebuchte Unterkunft läuft nicht ab: Keine falsche Warnung nach dem Buchen | keine | erledigt 29.12.2026 |
 | B1 | P2 | Entdecken am Handy kürzen: Ziele finden, ohne lange zu scrollen | keine | erledigt 29.12.2026 |

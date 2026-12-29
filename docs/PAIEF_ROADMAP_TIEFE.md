@@ -72,9 +72,11 @@ Ausgangslagen am 29.12.2026 am Code oder in Chromium geprüft, außer es steht �
 **Fertig, wenn** alle drei Stellen dasselbe Urteil zeigen.
 
 ## A4 Offene Angaben abschließen können
+**Erledigt am 29.12.2026 mit commit defad97.** Urteil von Philipp steht aus.
+
 **Prio P1, Risiko hoch.** Nutzen: Wer Parken, Maut und Gebühren geklärt hat, bekommt ein klares „im Budget“.
 
-**Ausgangslage:** Am Code geprüft: `openCosts` hängt bei jeder Autoreise „Parken und gegebenenfalls Maut prüfen“ an, ohne Weg zum Abschließen. Eine Autoreise kann damit nie „im Budget“ sein. Umsetzung liegt lokal auf `paief/offenes-klaeren` und ist noch nicht veröffentlicht.
+**Ausgangslage:** Am Code geprüft: `openCosts` hängt bei jeder Autoreise „Parken und gegebenenfalls Maut prüfen“ an, ohne Weg zum Abschließen. Eine Autoreise kann damit nie „im Budget“ sein.
 
 1. **Prüfpunkte mit Kennung.** Parken, Gebühren, Strecke, Verleih, Kurs, Skipass. Abnahme: fehlende Preise und fehlende Unterkunft bekommen keine Kennung und sind nicht abhakbar.
 2. **Vorhandenes Feld nutzen.** Speicherung in `deadlineAck`, kein neues Feld und keine Migration. Abnahme: `validateExtras` und bestehende Fristen bleiben unverändert.
