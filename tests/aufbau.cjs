@@ -23,7 +23,11 @@ assert.deepEqual(parts.slice().sort(), g('TABS').map(x => x[0]).sort());
 
 /* Als Nächstes: Beispielreise, 68 Tage vor Abreise */
 const now = new Date('2026-10-23T10:00:00Z');
-const t = a.silvesterTemplate(), before = JSON.stringify(t);
+const t = a.silvesterTemplate();
+/* Wirklich überladener Silvestertag (7 Std. aus der Vorlage + 6 Std.). Früher reichte die Vorlage allein, weil Öffnungszeiten als Dauer zählten. */
+t.customActs = (t.customActs || []).concat([{ id: 'cwinterw', custom: true, t: 'Lange Winterwanderung', cat: 'ausflug', cost: 0, per: 'pp', dur: 'ca. 6 Std.', hours: 6 }]);
+t.items = t.items.concat([{ uid: 'iwinterw', act: 'cwinterw', day: 1, slot: 'mittag' }]);
+const before = JSON.stringify(t);
 const list = naechstes(t, now);
 assert(list.length >= 3, 'Punkte aus Fristen, Schritten und Plan-Check');
 assert.equal(JSON.stringify(t), before, 'reine Ableitung, Reise unverändert');
