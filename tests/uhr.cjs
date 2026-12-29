@@ -4,10 +4,10 @@
    Ein fester Aufruf im Test geht der Umgebungsvariable vor. Kein eigener Test. */
 const vm = require('vm');
 const R = Date, createContext = vm.createContext;
-const patch = `(off => { const R = Date;
+const patch = `(off => { const R = Date.__echt || Date; /* ein übergebenes, schon verschobenes Date nicht noch einmal verschieben */
   function D(...a) { return new.target ? Reflect.construct(R, a.length ? a : [D.now()], new.target) : new R(D.now()).toString(); }
   D.prototype = R.prototype; D.parse = R.parse; D.UTC = R.UTC; D.now = () => R.now() + off;
-  Object.defineProperty(D, 'length', { value: 7 }); globalThis.Date = D; })`;
+  Object.defineProperty(D, 'length', { value: 7 }); Object.defineProperty(D, '__echt', { value: R }); globalThis.Date = D; })`;
 function setzeUhr(start) {
   const ms = R.parse(start); if (!Number.isFinite(ms)) throw new Error('Testuhr: ungültiger Zeitpunkt ' + start);
   const off = ms - R.now();

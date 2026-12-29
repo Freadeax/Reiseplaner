@@ -21,7 +21,8 @@ const dateien = readdirSync(path.join(ROOT, 'tests')).filter(f => f.endsWith('.c
   .filter(f => !filter.length || filter.some(x => f.includes(x))).sort();
 if (!dateien.length) { console.error('Keine passende Testdatei gefunden.'); process.exit(2); }
 
-const laeufe = (uhren.length ? uhren : [null]).flatMap(uhr => dateien.map(datei => ({ datei, uhr })));
+/* Je Uhr eine eigene Runde: dieselbe Datei läuft nie zweimal gleichzeitig (startseite.cjs baut nach public/) */
+const runden = (uhren.length ? uhren : [null]).map(uhr => dateien.map(datei => ({ datei, uhr })));
 function starte({ datei, uhr }) {
   return new Promise(fertig => {
     const start = Date.now(), env = { ...process.env }; delete env.RP_TESTUHR; if (uhr) env.RP_TESTUHR = uhr + 'T12:00:00Z';
@@ -33,14 +34,14 @@ function starte({ datei, uhr }) {
     p.on('close', code => { clearTimeout(wecker); fertig({ datei, uhr, ok: code === 0 && !zuLang, text: text.trim() + (zuLang ? '\nAbgebrochen: länger als ' + ZEITLIMIT_MS / 1000 + ' s' : ''), ms: Date.now() - start }); });
   });
 }
-const start = Date.now(), rot = []; let naechster = 0;
-async function arbeiter() {
-  while (naechster < laeufe.length) {
-    const r = await starte(laeufe[naechster++]), name = r.datei + (r.uhr ? ' @ ' + r.uhr : '');
+const start = Date.now(), rot = [], gesamt = runden.flat().length;
+async function arbeiter(laeufe) {
+  while (laeufe.length) {
+    const r = await starte(laeufe.shift()), name = r.datei + (r.uhr ? ' @ ' + r.uhr : '');
     if (r.ok) { if (!r.uhr) console.log('✓ ' + name + (r.text ? ' · ' + r.text.replace(/\n+/g, '\n    ') : '')); }
     else { rot.push(name); console.log('✗ ' + name + '\n' + r.text + '\n'); }
   }
 }
-await Promise.all(Array.from({ length: Math.max(1, Math.min(4, availableParallelism())) }, arbeiter));
-console.log('\n' + (laeufe.length - rot.length) + ' von ' + laeufe.length + ' Testläufen grün (' + dateien.length + ' Dateien' + (uhren.length ? ', Uhr: ' + uhren.join(', ') : '') + ') in ' + Math.round((Date.now() - start) / 1000) + ' s' + (rot.length ? '\nFehlgeschlagen: ' + rot.join(', ') : ''));
+for (const runde of runden) await Promise.all(Array.from({ length: Math.max(1, Math.min(4, availableParallelism())) }, () => arbeiter(runde)));
+console.log('\n' + (gesamt - rot.length) + ' von ' + gesamt + ' Testläufen grün (' + dateien.length + ' Dateien' + (uhren.length ? ', Uhr: ' + uhren.join(', ') : '') + ') in ' + Math.round((Date.now() - start) / 1000) + ' s' + (rot.length ? '\nFehlgeschlagen: ' + rot.join(', ') : ''));
 process.exit(rot.length ? 1 : 0);
