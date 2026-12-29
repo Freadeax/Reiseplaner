@@ -1179,3 +1179,8 @@ a.start-weg{text-decoration:none}
  .vorab-feder i:nth-child(3){animation-delay:.3s}
 }
 @media (prefers-reduced-motion:reduce){.vorab-feder i{opacity:.7}}
+/* Offene Kostenangaben mit „Klären“ (app/reise.js klaerListe) */
+@media screen{
+ .klaer-liste li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}
+ .klaer-liste li>span{min-width:0;overflow-wrap:anywhere}.klaer-liste .btn{flex:none;min-height:44px}
+}

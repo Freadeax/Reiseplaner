@@ -142,7 +142,7 @@ function budgetSection(t,now){
   const x=budgetCheck(t,now),u=budgetUrteil(t);
   const pct=v=>Math.round(v*100)+' %';
   const head=x.budget?(x.over?'<b>'+eur(-x.left)+' über dem Budget</b> von '+eur(x.budget):(u.state==='unsicher'?'Rechnerisch <b>'+eur(x.left)+'</b> Spielraum bis '+eur(x.budget)+', etwa '+eur(x.leftPerPersonDay)+' pro Person und Tag. <b>Noch nicht sicher im Budget:</b> '+u.offen+'.':'Noch <b>'+eur(x.left)+'</b> Spielraum im Budget von '+eur(x.budget)+' · etwa '+eur(x.leftPerPersonDay)+' pro Person und Tag')):'Kein Budget angegeben. <button type="button" class="lnk" data-act="edit-trip">Budget in den Eckdaten eintragen</button>';
-  const warnFarbe=u.state==='unsicher'?' style="--ok:var(--warn)"':''; /* Balken und Legende gemeinsam */
+  const warnFarbe=u.state==='unsicher'?' style="--ok:var(--warn)"':x.over?' style="--ok:var(--bad)"':''; /* Balken und Legende gemeinsam */
   const fixShare=x.total>0?Math.max(0,Math.min(100,x.fixed/x.total*100)):0;
   const bar=x.budget?'<div class="budget-bar'+(x.over?' over':'')+'"'+warnFarbe+' role="img" aria-label="Plan '+pct(x.share)+' des Budgets, davon fest '+eur(x.fixed)+(u.state==='unsicher'?', noch nicht sicher im Budget':'')+'"><span style="width:'+Math.min(100,x.share*100).toFixed(1)+'%"><i style="width:'+fixShare.toFixed(1)+'%"></i></span></div><p class="small muted">Plan '+eur(x.total)+' = '+pct(x.share)+' des Budgets'+(x.over?' (über 100 %)':'')+'.</p>':'';
   const moved=x.cats.filter(k=>k.fixed||k.paid||Math.abs(num(k.now,0)-num(k.plan,0))>0.005).length;

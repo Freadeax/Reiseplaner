@@ -184,22 +184,40 @@ function arrivalMin(t){const trv=v3Transport(t);if(trv){const a=V3.transportTime
 
 function routeKm(t){const pl=placeOf(t);return t.routeKm!=null?Math.max(0,num(t.routeKm,0)):(pl&&t.origin==='73110 Hattenhofen'?pl.km:Math.max(0,num(t.km,0)))}
 function resetStay(t){t.stayQuote=null;t.activeOfferId=null;t.cardConfirmed=false;if(t.check)delete t.check.stay;}
-function openCosts(t){const out=[];const o=activeOffer(t);if(o){out.push(...offerAmounts(o).unknown.map(k=>k+' offen'));if(!offerCurrent(o,t))out.push('Ausgewähltes Angebot passt nicht mehr zu Daten/Personen oder ist abgelaufen');if(o.availability!=='available')out.push('Verfügbarkeit des Angebots unbestätigt');if(isV3(t)&&o.cancel&&nightsOf(t)>0)out.push('Unterkunft storniert: neue Unterkunft fehlt, Kosten offen');}
+/* Offene Kostenangaben. Reine Prüfpunkte (Parken, Gebühren, Strecke, Tarife) lassen sich als geklärt markieren: gespeichert in deadlineAck unter
+   'open:<punkt>:<Stand>'. Der Stand hängt an Ort, Unterkunft, Zeitraum und Personen; ändert sich etwas davon, ist der Punkt wieder offen.
+   note 'xc:<id>' verweist auf den eingetragenen Kostenposten; fehlt der Posten, gilt der Punkt als offen. Fehlende Preise sind nicht abhakbar. */
+const KLAER_TITEL={parken:'Parken und Maut',gebuehren:'Endreinigung und Gebühren',strecke:'Fahrstrecke',verleih:'Verleih',kurs:'Skikurs',skipass:'Skipass'};
+const KLAER_BETRAG=['parken','gebuehren']; /* bei den übrigen steckt schon ein Planwert in der Summe: nur bestätigen, sonst doppelt */
+function klaerKey(punkt,basis){let h=5381;const s=JSON.stringify(basis);for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return 'open:'+punkt+':'+h.toString(36)}
+function klaerPosten(t,ack){const m=/^xc:(.+)$/.exec(ack&&ack.note||'');return m?(t.extraCosts||[]).find(e=>e.id===m[1])||null:null}
+function openCosts(t){return openCostItems(t).filter(x=>!x.done).map(x=>x.text)}
+function openCostItems(t){const items=[],out={push(...a){a.forEach(text=>items.push({text}))}};
+ const acks=t.deadlineAck&&typeof t.deadlineAck==='object'&&!Array.isArray(t.deadlineAck)?t.deadlineAck:{},wann=[t.start||'',t.end||'',nightsOf(t),num(t.persons,2)];
+ const pruef=(punkt,text,basis)=>{const key=klaerKey(punkt,basis),ack=Object.prototype.hasOwnProperty.call(acks,key)?acks[key]:null,posten=klaerPosten(t,ack);
+  items.push({text,punkt,key,ack,posten,done:!!ack&&(posten?num(posten.c,0)>0:!/^xc:/.test(ack.note||''))})};
+ const o=activeOffer(t);if(o){out.push(...offerAmounts(o).unknown.map(k=>k+' offen'));if(!offerCurrent(o,t))out.push('Ausgewähltes Angebot passt nicht mehr zu Daten/Personen oder ist abgelaufen');if(o.availability!=='available')out.push('Verfügbarkeit des Angebots unbestätigt');if(isV3(t)&&o.cancel&&nightsOf(t)>0)out.push('Unterkunft storniert: neue Unterkunft fehlt, Kosten offen');}
  if(!stayOf(t)){if(nightsOf(t)>0)out.push('Unterkunft fehlt');}
- else if(!o){const st=stayOf(t);if(st.gone)out.push(st.name+': Inserat nicht mehr auffindbar, andere Unterkunft wählen');if(!(num(t.stayQuote,0)>0)){if(st.custom&&st.priceOpen)out.push('Unterkunftspreis unbekannt');out.push('Konkretes Unterkunftsangebot fehlt');const sn=stayNight(t,st);if(sn.stale)out.push('Unterkunftspreis: ältere oder unklare Abfrage, aktuellen Preis erneut prüfen');if(sn.scaled)out.push('Unterkunftskosten auf andere Dauer hochgerechnet: feste Gebühren und Mindestnächte prüfen');if(sn.sample&&Math.round(num(t.persons,2))!==sn.sample.adults)out.push('Unterkunftspreis gilt laut Abfrage für '+sn.sample.adults+' Erwachsene, für '+Math.round(num(t.persons,2))+' Personen beim Anbieter prüfen');}out.push('Endreinigung, Pflichtzuschläge und enthaltene Gebühren prüfen');}
+ else if(!o){const st=stayOf(t);if(st.gone)out.push(st.name+': Inserat nicht mehr auffindbar, andere Unterkunft wählen');if(!(num(t.stayQuote,0)>0)){if(st.custom&&st.priceOpen)out.push('Unterkunftspreis unbekannt');out.push('Konkretes Unterkunftsangebot fehlt');const sn=stayNight(t,st);if(sn.stale)out.push('Unterkunftspreis: ältere oder unklare Abfrage, aktuellen Preis erneut prüfen');if(sn.scaled)out.push('Unterkunftskosten auf andere Dauer hochgerechnet: feste Gebühren und Mindestnächte prüfen');if(sn.sample&&Math.round(num(t.persons,2))!==sn.sample.adults)out.push('Unterkunftspreis gilt laut Abfrage für '+sn.sample.adults+' Erwachsene, für '+Math.round(num(t.persons,2))+' Personen beim Anbieter prüfen');}pruef('gebuehren','Endreinigung, Pflichtzuschläge und enthaltene Gebühren prüfen',[t.stayId,num(t.stayQuote,0)].concat(wann));}
  if(v3Transport(t)){const tc=V3.transportCost(v3Transport(t),{persons:t.persons,verb:num(t.verb,7.5),preis:num(t.preis,2.15)});tc.open.forEach(x=>out.push('Anreise: '+x+' – Preis offen'));V3.transportTimeline(v3Transport(t),{start:t.start,end:t.end}).checks.filter(c=>c.level==='warn').forEach(c=>out.push('Anreise: '+c.text))}
  if(isV3(t)){Object.keys(t.ledger||{}).forEach(k=>{const e=t.ledger[k];if(e&&e.cancel&&e.cancel.fee==null)out.push('Stornogebühr unbekannt ('+k+')')});(t.offers||[]).forEach(x=>{if(x.cancel&&x.cancel.fee==null)out.push('Stornogebühr unbekannt: '+x.name)})}
  if(!v3Transport(t)&&t.travel==='auto'&&!routeKm(t))out.push('Fahrstrecke fehlt');
- if(t.travel==='auto'&&t.kmSrc==='schaetzung'&&t.routeKm==null&&routeKm(t))out.push('Fahrstrecke geschätzt (Luftlinie × 1,3), mit dem Routenplaner prüfen');
+ if(t.travel==='auto'&&t.kmSrc==='schaetzung'&&t.routeKm==null&&routeKm(t))pruef('strecke','Fahrstrecke geschätzt (Luftlinie × 1,3), mit dem Routenplaner prüfen',[t.origin||'',t.dest||'',t.place||'',routeKm(t)]);
  {const ids=new Set((t.items||[]).map(i=>i.act)),open=(t.customActs||[]).filter(a=>a.costOpen&&!num(a.cost,0)&&ids.has(a.id));if(open.length)out.push(open.length+' eingeplante Unternehmung(en) ohne Preis: '+open.slice(0,3).map(a=>a.t).join(', ')+(open.length>3?' …':''));}
  if(!v3Transport(t)&&t.travel!=='auto'&&!num(t.ticket,0))out.push('Ticketpreis fehlt');
- if(t.travel==='auto'||v3Transport(t)&&[].concat(v3Transport(t).out||[],v3Transport(t).back||[]).some(x=>x.mode==='auto'||x.mode==='mietwagen'))out.push('Parken und gegebenenfalls Maut prüfen');
+ if(t.travel==='auto'||v3Transport(t)&&[].concat(v3Transport(t).out||[],v3Transport(t).back||[]).some(x=>x.mode==='auto'||x.mode==='mietwagen'))pruef('parken','Parken und gegebenenfalls Maut prüfen',[t.origin||'',t.dest||'',t.place||'',t.stayId||'',t.activeOfferId||'',t.travel||''].concat(wann));
  const pl=placeOf(t);
  if(pl){const c=cost(t);
-  if(c.gearDays>5)out.push('Verleih über 5 Tage: Tarif beim Verleih erfragen');
-  if(c.kursDays.length>3)out.push('Kurs über 3 Tage: Preis bei der Skischule erfragen');
-  if(c.passDays.size>3&&!(pl.cardPass&&t.cardConfirmed===true))out.push('Skipass über 3 Tage: Mehrtagestarif prüfen');}
- return out;
+  if(c.gearDays>5)pruef('verleih','Verleih über 5 Tage: Tarif beim Verleih erfragen',[t.place,c.gearDays,wann]);
+  if(c.kursDays.length>3)pruef('kurs','Kurs über 3 Tage: Preis bei der Skischule erfragen',[t.place,c.kursDays.length,wann]);
+  if(c.passDays.size>3&&!(pl.cardPass&&t.cardConfirmed===true))pruef('skipass','Skipass über 3 Tage: Mehrtagestarif prüfen',[t.place,c.passDays.size,wann]);}
+ return items;
 }
-function costNotice(t){const open=openCosts(t);return '<details class="note plan-notice"'+(UI.tab==='kosten'?' open':'')+'><summary><b>Planwerte · '+(open.length?open.length+' offene Angaben':'Angaben prüfen')+'</b></summary><p class="small">Vorläufige Planung · kein bestätigter Gesamtpreis. '+(open.length?esc(open.join(' · '))+'. ':'')+'Katalogpreise und Öffnungszeiten wurden für eure Reisedaten nicht neu geprüft. Ein Restbudget ist noch keine Zusage, dass die Reise im Budget liegt.</p></details>';}
+/* Offene Punkte einzeln, Prüfpunkte mit „Klären“; Geklärtes bleibt mit Datum sichtbar und lässt sich zurücknehmen. */
+function klaerListe(t){
+ const items=openCostItems(t),kann=typeof f5CanEdit==='function'&&f5CanEdit(t),open=items.filter(x=>!x.done),done=items.filter(x=>x.done);
+ return (open.length?'<ul class="plain small klaer-liste">'+open.map(x=>'<li><span>'+esc(x.text)+'</span>'+(x.key&&kann?'<button type="button" class="btn ghost sm" data-f5-act="klaer-open" data-id="'+esc(x.punkt)+'" aria-label="'+esc(KLAER_TITEL[x.punkt])+' klären">Klären</button>':'')+'</li>').join('')+'</ul>':'')+
+  (done.length?'<p class="small"><b>Geklärt</b></p><ul class="plain small klaer-liste">'+done.map(x=>'<li><span>✓ '+esc(KLAER_TITEL[x.punkt])+': '+(x.posten?eur(num(x.posten.c,0))+' eingetragen':KLAER_BETRAG.includes(x.punkt)?'keine zusätzlichen Kosten':'geprüft')+' <span class="muted">('+esc(new Date(x.ack.at).toLocaleDateString('de-DE'))+')</span></span>'+(kann?'<button type="button" class="btn ghost sm" data-f5-act="klaer-undo" data-id="'+esc(x.punkt)+'" aria-label="'+esc(KLAER_TITEL[x.punkt])+' wieder öffnen">Wieder öffnen</button>':'')+'</li>').join('')+'</ul>':'');
+}
+function costNotice(t){const open=openCosts(t);return '<details class="note plan-notice"'+(UI.tab==='kosten'?' open':'')+'><summary><b>Planwerte · '+(open.length?open.length+' offene Angaben':'Angaben prüfen')+'</b></summary><p class="small">Vorläufige Planung · kein bestätigter Gesamtpreis. '+'Katalogpreise und Öffnungszeiten wurden für eure Reisedaten nicht neu geprüft. Ein Restbudget ist noch keine Zusage, dass die Reise im Budget liegt.</p>'+klaerListe(t)+'</details>';}
 /* Kosten */

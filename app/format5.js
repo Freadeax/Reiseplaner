@@ -154,6 +154,42 @@ function f5DoneList(t,now){
   return '<details class="panel"><summary class="small">'+done.length+' erledigt</summary><ul class="plain small">'+done.map(d=>'<li>'+esc(d.label)+' <button type="button" class="lnk" data-f5-act="unack" data-id="'+esc(d.id)+'">wieder offen</button></li>').join('')+'</ul></details>';
 }
 
+/* ---------- Offene Kostenangaben klären (openCostItems in app/reise.js) ---------- */
+/* inp.amount: Betrag über 0 wird ein sichtbarer eigener Kostenposten. inp.none: bewusst „keine zusätzlichen Kosten“ bzw. geprüft. */
+function f5Klaeren(t,punkt,inp,opt){
+  const x=openCostItems(t).find(i=>i.punkt===punkt);if(!x)throw new Error('Diese Angabe ist nicht mehr offen.');
+  if(!(inp&&inp.none)&&!/^\d+([.,]\d{1,2})?$/.test(String(inp&&inp.amount==null?'':inp.amount).trim()))throw new Error(KLAER_TITEL[punkt]+': Betrag wie 45 oder 45,50 eintragen, ohne Tausenderpunkt.');
+  const mitBetrag=KLAER_BETRAG.includes(punkt),amount=inp&&inp.none?0:f5Money(inp&&inp.amount,KLAER_TITEL[punkt]);
+  if(!(inp&&inp.none)&&!mitBetrag)throw new Error('Hier ist kein Betrag vorgesehen.');
+  if(!(inp&&inp.none)&&!(amount>0))throw new Error('Betrag größer als 0 angeben oder „Keine zusätzlichen Kosten“ wählen.');
+  const alt=klaerAlt(t,punkt);
+  if(inp&&inp.none&&alt)throw new Error('Dafür ist noch „'+alt.t+'“ mit '+eur(num(alt.c,0))+' eingetragen. Zuerst den Posten unter „Eigene Kostenposten“ entfernen.');
+  const id=alt?alt.id:uid('k');
+  return f5Commit(t,c=>{
+    const a=Object.assign({},c.deadlineAck||{});Object.keys(a).forEach(k=>{if(k.startsWith('open:'+punkt+':'))delete a[k]});
+    if(amount>0)c.extraCosts=alt?(c.extraCosts||[]).map(e=>e.id===id?Object.assign({},e,{c:amount}):e):(c.extraCosts||[]).concat([{id,t:KLAER_TITEL[punkt],c:amount,note:''}]);
+    a[x.key]={at:f5Stamp(opt&&opt.now||new Date()),note:amount>0?'xc:'+id:''};c.deadlineAck=a;
+  },opt);
+}
+/* Schon eingetragener Posten zu diesem Punkt: über die Markierung (auch eine veraltete), sonst gleicher Name (z. B. in einer Variante). */
+function klaerAlt(t,punkt){
+  const a=t.deadlineAck||{},k=Object.keys(a).find(k=>k.startsWith('open:'+punkt+':')&&klaerPosten(t,a[k]));
+  return k?klaerPosten(t,a[k]):KLAER_BETRAG.includes(punkt)&&(t.extraCosts||[]).find(e=>e.t===KLAER_TITEL[punkt])||null;
+}
+function f5KlaerZurueck(t,punkt,opt){
+  return f5Commit(t,c=>{const a=Object.assign({},c.deadlineAck||{});Object.keys(a).forEach(k=>{if(k.startsWith('open:'+punkt+':'))delete a[k]});if(Object.keys(a).length)c.deadlineAck=a;else delete c.deadlineAck},opt);
+}
+function f5KlaerSheet(t,punkt){
+  const x=openCostItems(t).find(i=>i.punkt===punkt);if(!x)throw new Error('Diese Angabe ist nicht mehr offen.');
+  const alt=klaerAlt(t,punkt),b=KLAER_BETRAG.includes(punkt),id=' data-id="'+esc(punkt)+'"';
+  return '<h2>'+esc(KLAER_TITEL[punkt])+' klären</h2><p class="small">'+esc(x.text)+'.</p>'+
+    (b?'<label class="fld"><span>Betrag für die ganze Reise (€)</span><input id="f5-klaer-amount" type="text" inputmode="decimal" value="'+(alt?esc(String(alt.c).replace('.',',')):'')+'"></label><p class="small muted">'+(alt?'Aktualisiert den vorhandenen Posten „'+esc(alt.t)+'“.':'Der Betrag erscheint unter „Eigene Kostenposten“ und zählt in der Gesamtsumme.')+'</p>'
+      :'<p class="small muted">Der Planwert in der Aufstellung bleibt unverändert. Weicht der echte Preis ab, tragt ihn zuerst dort ein.</p>')+
+    '<p class="small muted">Ändern sich Ort, Unterkunft, Zeitraum oder Personen, ist der Punkt wieder offen.</p>'+f5Upgrade(t)+'<p id="f5-error" class="small" role="alert" tabindex="-1" hidden></p><div class="row">'+
+    (b?'<button type="button" class="btn" data-f5-act="klaer-save"'+id+'>Betrag speichern</button><button type="button" class="btn ghost" data-f5-act="klaer-none"'+id+'>Keine zusätzlichen Kosten</button>'
+      :'<button type="button" class="btn" data-f5-act="klaer-none"'+id+'>Geprüft, passt</button>')+'</div>';
+}
+
 /* ---------- Ereignisse ---------- */
 let f5Pending=null;
 function f5Result(r,again){
@@ -171,8 +207,11 @@ if(typeof document!=='undefined')document.addEventListener('click',e=>{
     if(act==='cancel-open'){openSheet(f5CancelSheet(t,key));return}
     if(act==='pay-open'){openSheet(f5PaySheet(t));return}
     if(act==='plan-open'){openSheet(f5PlanSheet(t));return}
+    if(act==='klaer-open'){openSheet(f5KlaerSheet(t,id));return}
     let run=null,msg='';
     if(act==='ack'||act==='unack'){const done=act==='ack';run=o=>f5Ack(t,id,done,o);msg=done?'Als erledigt markiert.':'Wieder offen.'}
+    else if(act==='klaer-save'||act==='klaer-none'){const inp=act==='klaer-none'?{none:true}:{amount:f5Val('f5-klaer-amount')};run=o=>f5Klaeren(t,id,inp,o);msg='Als geklärt gespeichert.'}
+    else if(act==='klaer-undo'){run=o=>f5KlaerZurueck(t,id,o);msg='Wieder offen. Ein eingetragener Kostenposten bleibt bestehen.'}
     else if(act==='cancel-save'){const terms=f5ReadCancel();run=o=>f5SetCancelTerms(t,key,terms,o);msg='Stornobedingungen gespeichert.'}
     else if(act==='cancel-clear'){run=o=>f5SetCancelTerms(t,key,null,o);msg='Stornobedingungen entfernt.'}
     else if(act==='plan-save'){const o0=activeOffer(t),plan=f5ReadPlan(o0&&o0.payPlan);run=o=>f5SetPayPlan(t,plan,o);msg='Zahlungsplan gespeichert.'}
