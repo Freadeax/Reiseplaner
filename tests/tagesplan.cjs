@@ -196,6 +196,16 @@ const trip = o => a.newTrip(Object.assign({ id: 'tplan', title: 'Plan', nights: 
 assert.equal(a.actHours({ hours: 2.5, dur: 'ca. 9 Std.' }), 2.5);
 assert.equal(a.actHours({ dur: 'ca. 1,5 Std.' }), 1.5);
 assert.equal(a.actHours({ dur: 'abends' }), null);
+/* Öffnungszeiten im Feld hours (eingebaute Unternehmungen) sind keine Dauer: 10–22 Uhr machte aus 3 Stunden Therme 10 */
+assert.equal(a.actHours({ hours: '10–22 Uhr · Silvester 10–17', dur: '3–4 Std.' }), 4);
+assert.equal(a.actHours({ hours: '10–13 Uhr, täglich', dur: '3 Std.' }), 3);
+assert.equal(a.actHours({ hours: '10–22 Uhr', dur: 'Abend' }), null);
+assert.equal(a.actHours({ hours: '2,5', dur: '' }), 2.5, 'Zahl als Text aus älteren Reisen');
+{
+  const s = a.silvesterTemplate(), tag = a.dayLoad(s)[1];
+  assert.equal(tag.planned, 7, 'Silvester-Beispiel 31.12.: Kurs 3 Std. + Bad 4 Std.'); assert.equal(tag.over, false);
+  assert(!a.checks(s).some(x => /Std\. Programm/.test(x[1])), 'Beispielreise meldet keinen überladenen Tag');
+}
 
 /* Fahrzeit: 240 km bei 80 km/h = 180 Min. am An- und Abreisetag, nichts dazwischen; Tagesausflug hin und zurück am selben Tag */
 let t = trip();
@@ -212,6 +222,7 @@ assert.equal(L[0].cap, 7); assert.equal(L[0].planned, 8.5); assert.equal(L[0].ov
 assert.equal(L[1].over, false); assert.equal(L[1].unknown, 1, 'Dauer offen wird gezählt, nicht geraten');
 let chk = a.checks(t).map(x => x[1]).join(' | ');
 assert(/ca\. 8,5 Std\. Programm, verfügbar ca\. 7 Std\./.test(chk), 'Plan-Check warnt vor überladenem Anreisetag');
+assert(!/\.\./.test(chk), 'kein doppelter Punkt');
 /* Tauschen: Programm vom Anreisetag auf Tag 2 */
 const sw = a.swapDays(t, 0, 1);
 assert.deepEqual(sw.items.map(i => i.day), [1, 1, 0]);

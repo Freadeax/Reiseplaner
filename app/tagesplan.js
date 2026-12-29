@@ -4,7 +4,9 @@
 "use strict";
 /* ================= Tagesplan: realistische Tage, Tausch, Lücken, Tagesroute (Issue #8) ================= */
 const DRIVE_KMH=80, DAY_HOURS=10;
-function actHours(a){if(!a)return null;const h=num(a.hours,0);if(h>0)return h;if(CATX)return CATX.parseHours(a.dur);const m=String(a.dur||'').replace(',','.').match(/(\d+(?:\.\d+)?)\s*std/i);return m?+m[1]:null}
+/* Dauer in Stunden. Achtung: hours ist bei eigenen und Katalog-Ideen die Dauer (Zahl), bei den eingebauten Unternehmungen aber die
+   Öffnungszeit als Text („10–22 Uhr“, siehe openHoursText). Nur eine echte Zahl zählt als Dauer, sonst gilt dur. */
+function actHours(a){if(!a)return null;const h=typeof a.hours==='number'||/^\s*\d+(?:[.,]\d+)?\s*$/.test(String(a.hours??''))?num(a.hours,0):0;if(h>0)return h;if(CATX)return CATX.parseHours(a.dur);const m=String(a.dur||'').replace(',','.').match(/(\d+(?:\.\d+)?)\s*std/i);return m?+m[1]:null}
 /* Fahrminuten je Tag: Anreise, Etappen (Rundreise), Heimfahrt. Straßen-km aus der Reise, Ø 80 km/h, Schätzung. */
 function driveByDay(t){
   const n=daysOf(t).length,out=new Array(n).fill(0);if(t.travel!=='auto')return out;
