@@ -90,4 +90,26 @@ const offen = (a, id) => a.openCosts(a.Store.get(id));
   const kein = makeApp({ noWrite: true }); assert(!kein.a.klaerListe(t).includes('klaer-open'), 'ohne Schreibrecht kein Knopf');
   const kaputt = J(vor); kaputt.deadlineAck = ['x']; assert.equal(a.openCosts(kaputt).length, 1);
 }
+/* Befunde der Durchsicht: geschützte Posten, Umbenennen, doppelte Posten, Reiseweg, Obergrenze, nächster Schritt */
+{
+  const { a, run } = makeApp(); a.Store.setScope('guest'); const K = run('f5Klaeren'), Z = run('f5KlaerZurueck');
+  const t = bookedTrip(a, 5); t.offers[0].validUntil = '2099-12-31'; assert(a.Store.put(J(t))); const get = () => a.Store.get(t.id);
+  assert(K(get(), 'parken', { amount: '45' }).ok); const id = get().extraCosts[0].id;
+  { const x = J(get()); x.extraCosts[0].t = 'Tiefgarage'; assert(a.Store.put(x)); }
+  assert(Z(get(), 'parken').ok); assert.equal(a.openCosts(get()).length, 1, 'zurückgenommen'); assert(K(get(), 'parken', { amount: '50' }).ok);
+  assert.deepEqual(J(get().extraCosts), [{ id, t: 'Tiefgarage', c: 50, note: '' }], 'umbenannter Posten wird aktualisiert, kein zweiter');
+  { const x = J(get()); x.ledger = Object.assign({}, x.ledger, { ['xc:' + id]: { status: 'gebucht', paid: 50 } }); assert(a.Store.put(x)); }
+  const vor = J(get()); assert.throws(() => K(get(), 'parken', { amount: '60' }), /geschützt/); assert.deepEqual(J(get()), vor);
+  assert.throws(() => K(get(), 'parken', { amount: '99999999999' }), /zu groß/);
+  for (const [k, v] of [['legs', [{ name: 'Rom', nights: 1 }]], ['transport', { out: [{ mode: 'auto', from: { name: 'A' }, to: { name: 'B' } }], back: [] }]]) {
+    const x = J(get()); x[k] = v; if (k === 'transport') { assert.notEqual(a.openCostItems(x).find(i => i.punkt === 'parken')?.key, a.openCostItems(get()).find(i => i.punkt === 'parken').key); continue; }
+    assert(a.openCosts(x).includes('Parken und gegebenenfalls Maut prüfen'), k); }
+  const doppelt = J(get()); doppelt.extraCosts = [1, 2].map(i => ({ id: 'kd' + i, t: 'Parken und Maut', c: 45, note: '' }));
+  assert(a.openCosts(doppelt).some(x => /2 Posten „Parken und Maut“: möglicherweise doppelt/.test(x)));
+  const geb = J(get()); geb.extraCosts = [{ id: 'kg1', t: 'Endreinigung und Gebühren', c: 80, note: '' }];
+  assert(a.openCosts(geb).some(x => /Gebühren im Angebot: möglicherweise doppelt/.test(x)));
+  const s = a.silvesterTemplate(); s.schemaVersion = 5; s.kmSrc = 'schaetzung'; s.routeKm = null; s.km = 180; assert(a.Store.put(J(s)));
+  const schritt = () => run('planningNextSteps')(a.Store.get(s.id)).some(x => /Fahrstrecke prüfen/.test(JSON.stringify(x)));
+  if (a.openCostItems(a.Store.get(s.id)).some(x => x.punkt === 'strecke')) { assert(schritt()); assert(K(a.Store.get(s.id), 'strecke', { none: true }).ok); assert(!schritt(), 'geklärte Strecke ist kein nächster Schritt'); } else assert.fail('Strecke sollte offen sein');
+}
 console.log('Offene Kostenangaben: klären mit Betrag oder ohne Kosten, wieder öffnen bei Änderungen, kein stiller Nullbetrag, Format-Bestätigung, Rechte geprüft. Kein Browser-/iPhone-Test.');

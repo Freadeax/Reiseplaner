@@ -191,9 +191,16 @@ const KLAER_TITEL={parken:'Parken und Maut',gebuehren:'Endreinigung und Gebühre
 const KLAER_BETRAG=['parken','gebuehren']; /* bei den übrigen steckt schon ein Planwert in der Summe: nur bestätigen, sonst doppelt */
 function klaerKey(punkt,basis){let h=5381;const s=JSON.stringify(basis);for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return 'open:'+punkt+':'+h.toString(36)}
 function klaerPosten(t,ack){const m=/^xc:(.+)$/.exec(ack&&ack.note||'');return m?(t.extraCosts||[]).find(e=>e.id===m[1])||null:null}
+/* Schon eingetragener Posten zu diesem Punkt: über die Markierung (auch eine veraltete), sonst gleicher Name (z. B. in einer Variante). */
+function klaerAlt(t,punkt){
+  const a=t.deadlineAck||{},k=Object.keys(a).find(k=>k.startsWith('open:'+punkt+':')&&klaerPosten(t,a[k]));
+  return k?klaerPosten(t,a[k]):KLAER_BETRAG.includes(punkt)&&(t.extraCosts||[]).find(e=>e.t===KLAER_TITEL[punkt])||null;
+}
 function openCosts(t){return openCostItems(t).filter(x=>!x.done).map(x=>x.text)}
 function openCostItems(t){const items=[],out={push(...a){a.forEach(text=>items.push({text}))}};
  const acks=t.deadlineAck&&typeof t.deadlineAck==='object'&&!Array.isArray(t.deadlineAck)?t.deadlineAck:{},wann=[t.start||'',t.end||'',nightsOf(t),num(t.persons,2)];
+ /* Reiseweg: Abschnitte und Etappen, ohne Preise und Buchungscodes */
+ const tr=t.transport||{},weg=[].concat(tr.out||[],tr.back||[]).map(x=>[x.mode,x.from,x.to]).concat((t.legs||[]).map(l=>[l.name||l.place||l.dest||'',l.lat,l.lon,l.nights]));
  const pruef=(punkt,text,basis)=>{const key=klaerKey(punkt,basis),ack=Object.prototype.hasOwnProperty.call(acks,key)?acks[key]:null,posten=klaerPosten(t,ack);
   items.push({text,punkt,key,ack,posten,done:!!ack&&(posten?num(posten.c,0)>0:!/^xc:/.test(ack.note||''))})};
  const o=activeOffer(t);if(o){out.push(...offerAmounts(o).unknown.map(k=>k+' offen'));if(!offerCurrent(o,t))out.push('Ausgewähltes Angebot passt nicht mehr zu Daten/Personen oder ist abgelaufen');if(o.availability!=='available')out.push('Verfügbarkeit des Angebots unbestätigt');if(isV3(t)&&o.cancel&&nightsOf(t)>0)out.push('Unterkunft storniert: neue Unterkunft fehlt, Kosten offen');}
@@ -205,12 +212,15 @@ function openCostItems(t){const items=[],out={push(...a){a.forEach(text=>items.p
  if(t.travel==='auto'&&t.kmSrc==='schaetzung'&&t.routeKm==null&&routeKm(t))pruef('strecke','Fahrstrecke geschätzt (Luftlinie × 1,3), mit dem Routenplaner prüfen',[t.origin||'',t.dest||'',t.place||'',routeKm(t)]);
  {const ids=new Set((t.items||[]).map(i=>i.act)),open=(t.customActs||[]).filter(a=>a.costOpen&&!num(a.cost,0)&&ids.has(a.id));if(open.length)out.push(open.length+' eingeplante Unternehmung(en) ohne Preis: '+open.slice(0,3).map(a=>a.t).join(', ')+(open.length>3?' …':''));}
  if(!v3Transport(t)&&t.travel!=='auto'&&!num(t.ticket,0))out.push('Ticketpreis fehlt');
- if(t.travel==='auto'||v3Transport(t)&&[].concat(v3Transport(t).out||[],v3Transport(t).back||[]).some(x=>x.mode==='auto'||x.mode==='mietwagen'))pruef('parken','Parken und gegebenenfalls Maut prüfen',[t.origin||'',t.dest||'',t.place||'',t.stayId||'',t.activeOfferId||'',t.travel||''].concat(wann));
+ if(t.travel==='auto'||v3Transport(t)&&[].concat(v3Transport(t).out||[],v3Transport(t).back||[]).some(x=>x.mode==='auto'||x.mode==='mietwagen'))pruef('parken','Parken und gegebenenfalls Maut prüfen',[t.origin||'',t.dest||'',t.place||'',t.stayId||'',t.activeOfferId||'',t.travel||'',weg].concat(wann));
  const pl=placeOf(t);
  if(pl){const c=cost(t);
   if(c.gearDays>5)pruef('verleih','Verleih über 5 Tage: Tarif beim Verleih erfragen',[t.place,c.gearDays,wann]);
   if(c.kursDays.length>3)pruef('kurs','Kurs über 3 Tage: Preis bei der Skischule erfragen',[t.place,c.kursDays.length,wann]);
   if(c.passDays.size>3&&!(pl.cardPass&&t.cardConfirmed===true))pruef('skipass','Skipass über 3 Tage: Mehrtagestarif prüfen',[t.place,c.passDays.size,wann]);}
+ /* Schutz vor Doppelzählung: nicht abhakbar, bis der überzählige Posten entfernt ist */
+ KLAER_BETRAG.forEach(p=>{const n=(t.extraCosts||[]).filter(e=>e.t===KLAER_TITEL[p]&&num(e.c,0)>0).length;if(n>1)out.push(n+' Posten „'+KLAER_TITEL[p]+'“: möglicherweise doppelt gezählt')});
+ if(o){const e=klaerAlt(t,'gebuehren');if(e&&num(e.c,0)>0)out.push('Eigener Posten „'+e.t+'“ und Gebühren im Angebot: möglicherweise doppelt gezählt')}
  return items;
 }
 /* Offene Punkte einzeln, Prüfpunkte mit „Klären“; Geklärtes bleibt mit Datum sichtbar und lässt sich zurücknehmen. */

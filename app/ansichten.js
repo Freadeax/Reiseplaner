@@ -120,7 +120,7 @@ function planningNextSteps(t){
  if(o&&(!offerCurrent(o,t)||o.availability!=='available'))add('offer',30,'Ausgewähltes Angebot erneut prüfen','Datum, Personen, Gültigkeit und Verfügbarkeit müssen zum Aufenthalt passen.','suche');
  if(nightsOf(t)>0&&!stayOf(t))add('stay',35,'Eine Unterkunft vergleichen','Für die Übernachtungen fehlt eine Unterkunft. Noch kein vollständiger Gesamtpreis.','suche');
  if(!String(t.origin||'').trim())add('origin',40,'Abfahrtsort ergänzen','Ohne Startort ist die Anfahrt nicht vollständig planbar.','','edit-trip');
- if(t.travel==='auto'&&(!routeKm(t)||t.kmSrc==='schaetzung'&&t.routeKm==null))add('route',45,'Fahrstrecke prüfen',routeKm(t)?'Die Kilometer sind geschätzt. Echte Strecke, Parken und Maut prüfen.':'Hin- und Rückfahrt brauchen eine Strecke ab eurem Startort.','kosten');
+ if(t.travel==='auto'&&(!routeKm(t)||openCostItems(t).some(x=>x.punkt==='strecke'&&!x.done)))add('route',45,'Fahrstrecke prüfen',routeKm(t)?'Die Kilometer sind geschätzt. Echte Strecke, Parken und Maut prüfen.':'Hin- und Rückfahrt brauchen eine Strecke ab eurem Startort.','kosten');
  if(num(t.budget,0)>0&&c.total>num(t.budget,0))add('budget',18,'Plan liegt über dem Budget',eur(c.total-num(t.budget,0))+' über der Vorgabe – zusätzlich können noch Kosten offen sein.','kosten');
  else if(!num(t.budget,0))add('budget',55,'Gesamtbudget festlegen','Eine Obergrenze hilft beim Vergleich; Kosten ohne Budget sind weiterhin Planwerte.','','edit-trip');
  if(oc.length)add('costs',50,'Offene Kosten und Gebühren prüfen',oc.slice(0,3).join(' · ')+(oc.length>3?' · '+(oc.length-3)+' weitere Hinweise in den Kosten':''),'kosten');

@@ -164,6 +164,8 @@ function f5Klaeren(t,punkt,inp,opt){
   if(!(inp&&inp.none)&&!(amount>0))throw new Error('Betrag größer als 0 angeben oder „Keine zusätzlichen Kosten“ wählen.');
   const alt=klaerAlt(t,punkt);
   if(inp&&inp.none&&alt)throw new Error('Dafür ist noch „'+alt.t+'“ mit '+eur(num(alt.c,0))+' eingetragen. Zuerst den Posten unter „Eigene Kostenposten“ entfernen.');
+  if(amount>1e9)throw new Error(KLAER_TITEL[punkt]+': Betrag ist zu groß.');
+  if(alt&&num(alt.c,0)!==amount&&costEntryCommitted(t,alt.id))throw new Error('Der Posten „'+alt.t+'“ mit '+eur(num(alt.c,0))+' ist angefragt, gebucht, bezahlt oder fällig und bleibt geschützt. Zuerst das Zahlungsbuch klären.');
   const id=alt?alt.id:uid('k');
   return f5Commit(t,c=>{
     const a=Object.assign({},c.deadlineAck||{});Object.keys(a).forEach(k=>{if(k.startsWith('open:'+punkt+':'))delete a[k]});
@@ -171,19 +173,16 @@ function f5Klaeren(t,punkt,inp,opt){
     a[x.key]={at:f5Stamp(opt&&opt.now||new Date()),note:amount>0?'xc:'+id:''};c.deadlineAck=a;
   },opt);
 }
-/* Schon eingetragener Posten zu diesem Punkt: über die Markierung (auch eine veraltete), sonst gleicher Name (z. B. in einer Variante). */
-function klaerAlt(t,punkt){
-  const a=t.deadlineAck||{},k=Object.keys(a).find(k=>k.startsWith('open:'+punkt+':')&&klaerPosten(t,a[k]));
-  return k?klaerPosten(t,a[k]):KLAER_BETRAG.includes(punkt)&&(t.extraCosts||[]).find(e=>e.t===KLAER_TITEL[punkt])||null;
-}
+/* Verweis auf einen eingetragenen Posten bleibt unter 'zurueck' erhalten (kein gültiger Stand), damit erneutes Klären ihn aktualisiert. */
 function f5KlaerZurueck(t,punkt,opt){
-  return f5Commit(t,c=>{const a=Object.assign({},c.deadlineAck||{});Object.keys(a).forEach(k=>{if(k.startsWith('open:'+punkt+':'))delete a[k]});if(Object.keys(a).length)c.deadlineAck=a;else delete c.deadlineAck},opt);
+  return f5Commit(t,c=>{const alt=klaerAlt(c,punkt),a=Object.assign({},c.deadlineAck||{});Object.keys(a).forEach(k=>{if(k.startsWith('open:'+punkt+':'))delete a[k]});
+    if(alt)a['open:'+punkt+':zurueck']={at:f5Stamp(opt&&opt.now||new Date()),note:'xc:'+alt.id};if(Object.keys(a).length)c.deadlineAck=a;else delete c.deadlineAck},opt);
 }
 function f5KlaerSheet(t,punkt){
   const x=openCostItems(t).find(i=>i.punkt===punkt);if(!x)throw new Error('Diese Angabe ist nicht mehr offen.');
   const alt=klaerAlt(t,punkt),b=KLAER_BETRAG.includes(punkt),id=' data-id="'+esc(punkt)+'"';
   return '<h2>'+esc(KLAER_TITEL[punkt])+' klären</h2><p class="small">'+esc(x.text)+'.</p>'+
-    (b?'<label class="fld"><span>Betrag für die ganze Reise (€)</span><input id="f5-klaer-amount" type="text" inputmode="decimal" value="'+(alt?esc(String(alt.c).replace('.',',')):'')+'"></label><p class="small muted">'+(alt?'Aktualisiert den vorhandenen Posten „'+esc(alt.t)+'“.':'Der Betrag erscheint unter „Eigene Kostenposten“ und zählt in der Gesamtsumme.')+'</p>'
+    (b?'<label class="fld"><span>Betrag für die ganze Reise (€)</span><input id="f5-klaer-amount" type="text" inputmode="decimal" value="'+(alt?esc(String(alt.c).replace('.',',')):'')+'"></label><p class="small muted">'+(alt?'Aktualisiert den vorhandenen Posten „'+esc(alt.t)+'“.':'Der Betrag erscheint unter „Eigene Kostenposten“ und zählt in der Gesamtsumme.')+(punkt==='parken'&&activeOffer(t)?' Parkgebühren der Unterkunft gehören ins Angebot, nicht hierher.':'')+'</p>'
       :'<p class="small muted">Der Planwert in der Aufstellung bleibt unverändert. Weicht der echte Preis ab, tragt ihn zuerst dort ein.</p>')+
     '<p class="small muted">Ändern sich Ort, Unterkunft, Zeitraum oder Personen, ist der Punkt wieder offen.</p>'+f5Upgrade(t)+'<p id="f5-error" class="small" role="alert" tabindex="-1" hidden></p><div class="row">'+
     (b?'<button type="button" class="btn" data-f5-act="klaer-save"'+id+'>Betrag speichern</button><button type="button" class="btn ghost" data-f5-act="klaer-none"'+id+'>Keine zusätzlichen Kosten</button>'
