@@ -107,6 +107,11 @@ const keys = items => items.map(x => x.key).join(',');
   assert(h.includes('Silvester &lt;b&gt;&amp;&lt;/b&gt; Co') && !h.includes('<b>&</b>') && !h.includes('Später'), 'Titel maskiert, ferne Reise fehlt');
   assert(a.vHeute(at('2026-12-27')).includes('Noch 3 Tage')); assert(a.vHeute(at('2026-12-26')).includes('data-heute-empty'));
   assert.equal(JSON.stringify(a.Store.get(t.id)), vorher, 'nur Ableitung');
+  /* Tagesausflug läuft, Silvester beginnt morgen: beides sichtbar, laufende Reise zuerst */
+  a.Store.put(a.newTrip({ id: 'tkurz', title: 'Kurzer Ausflug', dateMode: 'fix', start: '2026-12-29', end: '2026-12-29' }));
+  h = a.vHeute(at('2026-12-29'));
+  assert(h.includes('Eine Reise läuft gerade') && h.indexOf('data-heute-trip="tkurz"') > 0 && h.indexOf('data-heute-trip="tkurz"') < h.indexOf('data-heute-vorabend'), 'laufende und nächste Reise');
+  a.Store.remove('tkurz');
   /* laufende Reise */
   h = a.vHeute(at('2027-01-01'));
   assert(!h.includes('data-heute-empty'));
