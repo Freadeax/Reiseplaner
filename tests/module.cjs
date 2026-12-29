@@ -46,6 +46,7 @@ const a = context.window.__app;
     assert(u.text.includes('noch nicht sicher im Budget') && u.text.includes(n + ' Angaben offen'), u.text); assert.equal(u.color, 'var(--warn)', 'nie grün');
     assert(a.budgetSection(s).includes('Noch nicht sicher im Budget:'));
     assert(/class="budget-bar" style="--ok:var\(--warn\)"/.test(a.budgetSection(s)), 'Balken nicht grün, solange etwas offen ist');
+    assert(a.budgetSection(s).includes('<div class="kpis" style="--ok:var(--warn)">'), 'Legende hat dieselbe Farbe wie der Balken');
     const ueber = a.tUeber(s); assert(ueber.includes('data-budget-state="unsicher"') && ueber.includes('noch nicht sicher im Budget'), 'Überblick sagt dasselbe');
     assert.equal(JSON.stringify(s), vorher, 'Reise unverändert');
     s.budget = 100; assert.equal(a.budgetUrteil(s).state, 'ueber'); assert(a.budgetUrteil(s).text.includes('dazu ' + n + ' Angaben offen'));
