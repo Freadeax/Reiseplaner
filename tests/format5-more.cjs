@@ -97,6 +97,7 @@ const party = [{ id: 'pphil', name: 'Philipp' }, { id: 'ppart', name: 'Partnerin
     const M = run('f5Money'); assert.deepEqual(['1250', '1250,5', '1250.50', ' 45,50 ', 0, 12.5].map(x => M(x, 'x')), [1250, 1250.5, 1250.5, 45.5, 0, 12.5]);
     assert.throws(() => M('', 'x'), /Betrag fehlt/);
     Object.assign(form, { 'f5-st-date-0': '2026-12-10', 'f5-st-kind-0': 'fee', 'f5-st-val-0': '1.250' }); assert.throws(() => run('f5ReadCancel')(), /ohne Tausenderpunkt/);
+    form['f5-st-kind-0'] = 'pct'; assert.throws(() => run('f5ReadCancel')(), /fester Betrag/, 'Betrag im Prozentfeld'); form['f5-st-val-0'] = '12,5'; assert.equal(run('f5ReadCancel')().steps[0].pct, 12.5); form['f5-st-kind-0'] = 'fee';
     form['f5-st-val-0'] = '1250'; assert.equal(run('f5ReadCancel')().steps[0].fee, 1250);
     const id = a.Store.get(t.id).offers[0].payments[1].id;
     assert(run('f5RemovePayment')(a.Store.get(t.id), id).ok); o = a.Store.get(t.id).offers[0];

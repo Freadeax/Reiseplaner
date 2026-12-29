@@ -2,8 +2,8 @@
 
 ## Korrektur: Beträge mit Tausenderpunkt (Claude, 29.12. nachts)
 
-- Zahlungen der Unterkunft, feste Stornogebühren und feste Raten im Zahlungsplan lasen „1.250“ und „1.250,00“ als 1,25 € (seit 16.11.). Solche Eingaben werden jetzt mit Hinweis abgelehnt und nicht gespeichert.
-- Früher falsch gespeicherte Beträge werden nicht geändert: Die ursprüngliche Eingabe ist nicht erhalten. Erkennbar sind sie an Beträgen von wenigen Euro in „Zahlungen“, „Stornobedingungen“ oder „Zahlungsplan“.
+- Zahlungen der Unterkunft, feste Stornogebühren und feste Raten im Zahlungsplan lasen „1.250“ und „1.250,00“ als 1,25 € (seit 16.11.). Solche Eingaben werden jetzt mit Hinweis abgelehnt und nicht gespeichert, auch im Prozentfeld.
+- Früher falsch gespeicherte Beträge werden nicht geändert: Die ursprüngliche Eingabe ist nicht erhalten. Erkennbar sind sie an auffällig kleinen Beträgen (ein Tausendstel, z. B. 1 € statt 1.250 €) in „Zahlungen“, „Stornobedingungen“ oder „Zahlungsplan“.
 
 Test: `tests/format5-more.cjs`.
 

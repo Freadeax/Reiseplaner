@@ -57,9 +57,10 @@ function f5At(date,time,what){
 /* Streng lesen: „1.250“ und „1.250,00“ wurden sonst zu 1,25 €. Lieber ablehnen als raten. */
 function f5Money(v,what){
   const s=String(v==null?'':v).trim();if(!s)throw new Error(what+': Betrag fehlt.');
-  if(!/^\d{1,10}([.,]\d{1,2})?$/.test(s))throw new Error(what+': Betrag wie 1250 oder 45,50 eintragen, ohne Tausenderpunkt.');
+  if(!/^\d{1,15}([.,]\d{1,2})?$/.test(s))throw new Error(what+': Betrag wie 1250 oder 45,50 eintragen, ohne Tausenderpunkt.');
   return Math.round(num(s,0)*100)/100;
 }
+function f5Pct(v,what){if(!/^\d{1,3}([.,]\d{1,2})?$/.test(String(v==null?'':v).trim()))throw new Error(what+': Prozent wie 30 oder 12,5 eintragen. Für einen Betrag „fester Betrag“ wählen.');return num(v,NaN)}
 function f5ReadCancel(){
   const fu=f5At(f5Val('f5-fu-date'),f5Val('f5-fu-time'),'Kostenlos bis'),steps=[];
   for(let i=0;i<F5_STEPS;i++){
@@ -67,7 +68,7 @@ function f5ReadCancel(){
     if(!d&&!v)continue;
     if(!d||!v)throw new Error(w+': Datum und Wert angeben.');
     const s={from:f5At(d,null,w)};
-    if(k==='fee')s.fee=f5Money(v,w);else{const p=num(v,NaN);if(!isFinite(p)||p<0||p>100)throw new Error(w+': Prozent 0–100.');s.pct=Math.round(p*100)/100}
+    if(k==='fee')s.fee=f5Money(v,w);else{const p=f5Pct(v,w);if(!isFinite(p)||p<0||p>100)throw new Error(w+': Prozent 0–100.');s.pct=Math.round(p*100)/100}
     steps.push(s);
   }
   if(!fu&&!steps.length)return null;
@@ -84,7 +85,7 @@ function f5ReadPlan(old){
     if(!pd(due))throw new Error(w+': Fälligkeit ungültig.');
     const r={id:freeId(i),label:label.slice(0,60),due};ids.add(r.id);
     if(k==='rest')r.rest=true;
-    else if(k==='pct'){const p=num(v,NaN);if(!isFinite(p)||p<=0||p>100)throw new Error(w+': Prozent 1–100.');r.pct=Math.round(p*100)/100}
+    else if(k==='pct'){const p=f5Pct(v,w);if(!isFinite(p)||p<=0||p>100)throw new Error(w+': Prozent 1–100.');r.pct=Math.round(p*100)/100}
     else{const a=f5Money(v,w);if(!a)throw new Error(w+': Betrag größer als 0 angeben.');r.amount=a}
     plan.push(r);
   }
