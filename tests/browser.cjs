@@ -85,6 +85,12 @@ async function entdecken(browser, base, name, ctxOpts) {
   assert.equal(geoCalls, 1, name + ': Ortssuche nur auf Knopfdruck');
   await p.click('[data-act="cat-pick"][data-val="1"]');
   assert((await viewText(p)).includes('Start: Göppingen, Landkreis Göppingen'), name + ': Abfahrtsort übernommen');
+  /* Einzelwünsche und Rahmen starten zugeklappt; geöffnet bleiben sie es auch nach Neuzeichnen und Neuladen */
+  for (const id of ['entdecken-wuensche', 'entdecken-rahmen']) {
+    assert.equal(await p.getAttribute('details[data-fold="' + id + '"]', 'open'), null, name + ': Ebene ' + id + ' startet zugeklappt');
+    await p.click('details[data-fold="' + id + '"] > summary');
+  }
+  await p.waitForSelector('[data-profile-kind="natur"]'); await p.waitForSelector('[data-profile-field="travel"]');
   assert.equal(await p.locator('[data-profile-kind]').count(),await p.evaluate(()=>window.__app.catMoodKeys().length),name+': alle verfügbaren Wunschkarten');
   await p.click('[data-act="cat-preset"][data-val="paar"]');
   assert.equal(await p.inputValue('[data-cf="nights"]'),'2',name+': Schnellprofil setzt Dauer');
