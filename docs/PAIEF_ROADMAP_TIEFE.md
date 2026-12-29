@@ -99,12 +99,12 @@ Ausgangslagen am 29.12.2026 am Code oder in Chromium geprüft, außer es steht �
 
 **Ausgangslage:** Laut `docs/STATUS.md` gibt es datierte Teilzahlungen nur für das aktive Unterkunftsangebot; im Buchungsbuch ist „bezahlt“ eine einzige Summe.
 
-1. **Vertrag.** `ledger[key].payments` nach dem Muster der Angebote. Abnahme: Summe entspricht `paid` auf den Cent.
+1. **Schreibweg.** `ledger[key].payments` ist in `v5logic.js` schon beschrieben und wird geprüft; es fehlt das Speichern aus der Oberfläche. Abnahme: Summe entspricht `paid` auf den Cent.
 2. **Eingabe.** Dasselbe Blatt wie bei der Unterkunft. Abnahme: bisherige Summe wird mit Datum als erste Zahlung übernommen.
 3. **Fristen.** Offene Raten erscheinen in „Als Nächstes“. Abnahme: keine doppelte Frist neben `pay:`.
 
 **Ums Eck:**
-- Voraussetzungen: Entscheidung zum Feld aus A4, damit Format 5 nur einmal wächst.
+- Voraussetzungen: keine Datenänderung, weil das Feld in Format 5 vorhanden ist.
 - Folgen: Aufteilung unter Mitreisenden und Rückblick lesen die Zahlungen.
 - Randfälle: Erstattung, Überzahlung, stornierter Posten, Zahlung durch andere Person.
 - Scheitern: Summe weicht ab; der Schreibweg lehnt das ab, nichts wird gespeichert.
