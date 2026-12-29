@@ -1,4 +1,5 @@
-const fs=require('fs'),vm=require('vm');
+require('./uhr.cjs')('2026-11-16T12:00:00+01:00'); /* Testdaten für Ende 2026: sonst laufen Angebot, Vorhersage oder Reise ab */
+const fs =require('fs'),vm=require('vm');
 const s=require("./app-code.cjs")(fs.readFileSync(__dirname+'/../index.html','utf8'));
 const els=Object.fromEntries(['#view','#sheet-root','#dock','#sync','#dock-nm','#dock-sum','#dock-bar'].map(k=>[k,{innerHTML:'',style:{},querySelector(){return {textContent:'',style:{}}}}]));
 const ctx={window:{addEventListener(){},scrollTo(){}},location:{hash:''},history:{replaceState(){}},document:{addEventListener(){},querySelector(k){return els[k]||null},createElement(){return {setAttribute(){},style:{}}},body:{appendChild(){}}},localStorage:{getItem(){return null},setItem(){}},setTimeout,clearTimeout,console};

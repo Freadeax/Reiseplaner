@@ -1,4 +1,5 @@
-const fs=require('fs'),vm=require('vm'),assert=require('assert');
+require('./uhr.cjs')('2026-11-16T12:00:00+01:00'); /* Testdaten für Ende 2026: sonst laufen Angebot, Vorhersage oder Reise ab */
+const fs =require('fs'),vm=require('vm'),assert=require('assert');
 const html=fs.readFileSync(__dirname+'/../index.html','utf8');
 let code=require("./app-code.cjs")(html).replace("go(location.hash||'reisen',true);",'').replace('if(Store.corruptRaw===null)Store.connect();','');
 const memory=new Map(),callbacks={},elements={};

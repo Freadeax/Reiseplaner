@@ -1,5 +1,6 @@
 /* Reisetagebuch und Bewertungen (SCHEMA_V3 §4/§5/§9, P0.2b). Node-Test mit v3journal.js und index.html,
    DOM nur als kleine Attrappe (Blätter und Darstellung abgefangen). Kein Browser-/iPhone-Test. */
+require('./uhr.cjs')('2026-11-16T12:00:00+01:00'); /* Testdaten für Ende 2026: sonst laufen Angebot, Vorhersage oder Reise ab */
 const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');

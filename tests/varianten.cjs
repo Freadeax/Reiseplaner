@@ -1,5 +1,6 @@
 /* Varianten anlegen (M05.1, docs/planung M05 §6 V1): variantCopy kopiert nur Planinhalte, die Quelle bleibt unverändert,
    die Kopie besteht die Sicherungsprüfung. Node-Test, kein Browser-/iPhone-Test. */
+require('./uhr.cjs')('2026-11-16T12:00:00+01:00'); /* Testdaten für Ende 2026: sonst laufen Angebot, Vorhersage oder Reise ab */
 const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');

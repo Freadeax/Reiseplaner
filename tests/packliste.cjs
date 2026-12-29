@@ -1,6 +1,7 @@
 /* Check- und Packlisten nach Ziel, Reiseart und Wetter (Claude 16.11.2026, docs/CHECK_PACKLISTE.md).
    Node-Test ohne Netz: Open-Meteo-Antworten sind Attrappen. Kein Browser-/iPhone-Test, keine echte Abfrage. */
 process.env.TZ = 'Europe/Berlin';
+require('./uhr.cjs')('2026-11-16T12:00:00+01:00'); /* Testdaten für Ende 2026: sonst laufen Angebot, Vorhersage oder Reise ab */
 const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
