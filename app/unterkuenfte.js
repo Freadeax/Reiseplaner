@@ -109,7 +109,7 @@ if(typeof document!=='undefined')document.addEventListener('click',e=>{
   const t=cur();if(!t)return;e.preventDefault();
   const act=el.getAttribute('data-u-act'),id=el.getAttribute('data-value');
   try{
-    if(act==='kind'){UI.uKind=UI.uKind===id?'':id;render();const n=document.getElementById('u-arten');if(n&&n.scrollIntoView)n.scrollIntoView({block:'start'});return}
+    if(act==='kind'){UI.uKind=UI.uKind===id?'':id;if(UI.uKind)foldSet('u-arten-liste',false);render();const n=document.getElementById('u-arten');if(n&&n.scrollIntoView)n.scrollIntoView({block:'start'});return}
     if(act==='scroll-arten'){const n=document.getElementById('u-arten'),d=document.querySelector('[data-fold="u-arten-liste"]');if(d)d.open=true;if(n&&n.scrollIntoView)n.scrollIntoView({behavior:'smooth',block:'start'});return}
     if(act==='go-suche'){const n=document.getElementById('u-angebote');if(n&&n.scrollIntoView)n.scrollIntoView({behavior:'smooth',block:'start'});else go('r-'+t.id+'-suche');return}
     if(act==='stand'){if(typeof angebotStandSheet!=='function')return;openSheet(angebotStandSheet(t,id));return}

@@ -200,8 +200,8 @@ function tUnterkunft(t){
   }
   let stays=(t.catalog==='allgaeu'&&pl?STAYS.filter(s=>s.place===t.place):[]).concat(t.customStays||[]);
   const f=UI.sflt; if(f.sauna)stays=stays.filter(s=>s.sauna);if(f.card)stays=stays.filter(s=>s.card===true);if(f.kitchen)stays=stays.filter(s=>s.kitchen);
-  stays.sort((a,b)=>num(a.plan!=null?a.plan:a.priceNight,0)-num(b.plan!=null?b.plan:b.priceNight,0));
-  /* Bedienung am Handy: Gewählte Unterkunft zuerst, Alternativen in einer Ebene; ohne Auswahl die drei günstigsten offen. */
+  stays.sort((a,b)=>(a.gone?1:0)-(b.gone?1:0)||num(a.plan!=null?a.plan:a.priceNight,0)-num(b.plan!=null?b.plan:b.priceNight,0));
+  /* Bedienung am Handy: Gewählte Unterkunft zuerst, Alternativen in einer Ebene; ohne Auswahl die drei günstigsten offen, nicht mehr auffindbare Inserate zuletzt. */
   const alle=(t.catalog==='allgaeu'&&pl?STAYS.filter(s=>s.place===t.place):[]).concat(t.customStays||[]),gewaehlt=alle.find(s=>s.id===t.stayId)||null,anzahl=alle.length-(gewaehlt?1:0),vorn=gewaehlt?99:3;
   stays=stays.filter(s=>s!==gewaehlt);
   const auswahl=x=>gewaehlt?(anzahl?fold('u-weitere','Andere Unterkünfte',anzahl+' zur Auswahl'+(f.sauna||f.card||f.kitchen?' · Filter aktiv':''),x):''):x;

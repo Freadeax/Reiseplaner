@@ -148,11 +148,12 @@ function foldSet(id,open){
 }
 function fold(id,titel,zusammenfassung,html,opts){
  const o=opts||{},open=o.force||foldOpen(id,o.open);
- return '<details class="panel fold" data-fold="'+aufbauEsc(id)+'"'+(open?' open':'')+'><summary><b>'+aufbauEsc(titel)+'</b>'+(zusammenfassung?' <small class="muted">'+aufbauEsc(zusammenfassung)+'</small>':'')+'</summary><div class="fold-body">'+html+'</div></details>';
+ return '<details class="panel fold" data-fold="'+aufbauEsc(id)+'"'+(open?' open':'')+(o.force?' data-fold-fest':'')+'><summary><b>'+aufbauEsc(titel)+'</b>'+(zusammenfassung?' <small class="muted">'+aufbauEsc(zusammenfassung)+'</small>':'')+'</summary><div class="fold-body">'+html+'</div></details>';
 }
 if(typeof document!=='undefined'&&document.addEventListener){
  /* toggle steigt nicht auf, daher in der Einfangphase */
- document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.matches&&d.matches('details[data-fold]'))foldSet(d.getAttribute('data-fold'),d.open)},true);
+ document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.matches&&d.matches('details[data-fold]:not([data-fold-fest])')) /* erzwungen offene Ebenen nicht als Wunsch merken */
+   foldSet(d.getAttribute('data-fold'),d.open)},true);
 }
 
 /* Ideen schrittweise zeigen (Paket A4): erst 12, dann je 12 mehr. Gilt je Reise für diese Sitzung; Filter und Suche wirken auf alle Ideen. */

@@ -63,4 +63,20 @@ assert(/1 Angebot erfasst/.test(extra) && /gebucht/.test(extra) && /Register/.te
 run('UI').uKind = 'iglu'; const ar = run('uArten')(t1);
 assert(/Iglu Lodge am Nebelhorn/.test(ar) && /auf der Merkliste/.test(ar) && /Iglu-Dorf Kühtai/.test(ar) && /Luftlinie/.test(ar) && /keine Live-Anbindung/.test(ar)); n++;
 run('UI').uKind = 'baumhaus'; assert(/booking\.com\/searchresults/.test(run('uArten')(t1)), 'Booking mit Ziel und Datum'); n++;
+/* Aufbau (29.12.): gewählte Unterkunft zuerst, Alternativen, Filter und Sicherung in Ebenen, nichts verloren */
+{
+  const vor = (h, x, y) => h.indexOf(x) >= 0 && h.indexOf(x) < h.indexOf(y), T = run('tUnterkunft');
+  const g = a.silvesterTemplate(), name = run('stayOf')(g).name, N = run('STAYS').filter(x => x.place === g.place).length;
+  let h = T(g); const zahl = (h, re) => (h.match(re) || []).length;
+  assert.equal(zahl(h, /data-act="stay" data-val=/g), N - 1, 'alle anderen Unterkünfte wählbar');
+  assert(vor(h, 'ausgewählt', 'data-fold="u-weitere"') && vor(h, 'data-fold="u-weitere"', 'id="u-angebote"') && vor(h, 'id="u-angebote"', 'id="u-arten"'));
+  for (const id of ['ort-andere', 'u-weitere', 'u-anfrage', 'suche-was', 'suche-filter', 'suche-profile', 'suche-daten', 'u-arten-liste']) assert.equal(zahl(h, new RegExp('data-fold="' + id + '"', 'g')), 1, id);
+  assert(!/Direkt vergleichen/.test(h), 'Vergleich erst mit Angeboten');
+  assert.equal(zahl(h, /<(section|div|details)\b/g), zahl(h, /<\/(section|div|details)>/g), 'HTML ausgeglichen');
+  run('UI').sflt = { sauna: true, card: true, kitchen: true }; h = T(g); assert(h.includes(name) && h.includes('Filter aktiv'), 'gewählte Unterkunft bleibt trotz Filter sichtbar'); run('UI').sflt = {};
+  g.stayId = ''; h = T(g); assert.equal(zahl(h, /data-act="stay" data-val=/g), N); assert(h.includes('data-fold="u-mehr"') && !h.includes('data-fold="u-weitere"'));
+  const weg = run('STAYS').find(x => x.place === g.place && x.gone); if (weg) assert(h.indexOf('data-fold="u-mehr"') < h.indexOf('data-val="' + weg.id + '"'), 'nicht auffindbares Inserat nicht vorn');
+  g.search = { maxPrice: 400 }; assert(/bis 400(&nbsp;|\s)€/.test(T(g)), 'Preisgrenze steht in der Zusammenfassung');
+  assert(/open data-fold-fest/.test(run('fold')('x', 'a', '', '', { force: true })) && !/fest/.test(run('fold')('x', 'a', '', '', {})), 'erzwungene Ebene wird nicht gemerkt'); n++;
+}
 console.log('Unterkunft-Reiter: ' + n + ' Prüfungen bestanden (Register mit Quellen ohne Preise, Arten, Portale, Stand, Merkliste, Angebot je Unterkunft). Node-Test, kein Browser-/iPhone-Test.');
