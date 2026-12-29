@@ -528,6 +528,7 @@ async function run(browser, base, name, ctxOpts, now) {
   /* Suchzentrale: Anbieterlinks, Muss/Wunsch, Profile, Angebot, Vergleich und Zahlungen. */
   await tripTab(p,'unterkunft');
   assert((await viewText(p)).includes('Airbnb') && (await viewText(p)).includes('FeWo-direkt'), name + ': Anbieter fehlen (Angebote seit 17.11. in Ort & Unterkunft)');
+  await p.locator('details[data-fold="suche-was"] > summary').click(); /* seit 29.12. in einer Ebene */
   await p.fill('[data-search="destination"]', 'Oberjoch');
   await p.press('[data-search="destination"]', 'Tab');
   const booking = await p.getAttribute('a[href*="booking.com/searchresults"]', 'href');
@@ -560,6 +561,7 @@ async function run(browser, base, name, ctxOpts, now) {
   await tripTab(p,'kosten');
   assert((await viewText(p)).includes('Unterkunft: Buchung & Zahlungen') && (await viewText(p)).includes('420 €'), name + ': Zahlungsansicht fehlt');
   await tripTab(p,'unterkunft');
+  await p.locator('details[data-fold="suche-daten"] > summary').click();
   await p.click('[data-search-act="history"]');
   assert((await p.textContent('.sheet')).includes('Als Datei herunterladen'), name + ': Sicherungspunkte fehlen');
   await p.click('[data-act="sheet-x"]');

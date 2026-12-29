@@ -82,7 +82,7 @@ function uArten(t){
      '<span class="eyebrow">Aus dem Register ('+hits.length+')</span>'+(hits.length?'<div class="grid">'+hits.map(x=>uRegCard(t,x)).join('')+'</div>':'<p class="small muted">Für diese Art gibt es noch keine geprüften Einträge. Nutzt die Portale oben oder tragt eine eigene Unterkunft ein.</p>')+'</div>';
   }
   /* Am Handy ist die Liste lang: mit gewählter Art steht sie gefaltet unter den Details */
-  return '<section class="block" id="u-arten"><h2>Unterkunftsarten</h2><p class="lead muted small">Von Hotel bis Iglu: Wählt eine Art für Tipps, passende Portale und geprüfte Beispiele.</p>'+(k?body+'<details class="panel"><summary><b>Andere Art wählen</b></summary>'+chips+'</details>':chips)+'</section>';
+  return '<section class="block" id="u-arten"><h2>Unterkunftsarten</h2><p class="lead muted small">Von Hotel bis Iglu: Wählt eine Art für Tipps, passende Portale und geprüfte Beispiele.</p>'+(k?body:'')+fold('u-arten-liste',k?'Andere Art wählen':'Art wählen',LG.KINDS.length+' Arten in '+LG.GROUPS.length+' Gruppen',chips)+'</section>';
 }
 function uRegCard(t,x){
   const e=x.e,have=(t.customStays||[]).some(s=>s.reg===e.id);
@@ -110,7 +110,7 @@ if(typeof document!=='undefined')document.addEventListener('click',e=>{
   const act=el.getAttribute('data-u-act'),id=el.getAttribute('data-value');
   try{
     if(act==='kind'){UI.uKind=UI.uKind===id?'':id;render();const n=document.getElementById('u-arten');if(n&&n.scrollIntoView)n.scrollIntoView({block:'start'});return}
-    if(act==='scroll-arten'){const n=document.getElementById('u-arten');if(n&&n.scrollIntoView)n.scrollIntoView({behavior:'smooth',block:'start'});return}
+    if(act==='scroll-arten'){const n=document.getElementById('u-arten'),d=document.querySelector('[data-fold="u-arten-liste"]');if(d)d.open=true;if(n&&n.scrollIntoView)n.scrollIntoView({behavior:'smooth',block:'start'});return}
     if(act==='go-suche'){const n=document.getElementById('u-angebote');if(n&&n.scrollIntoView)n.scrollIntoView({behavior:'smooth',block:'start'});else go('r-'+t.id+'-suche');return}
     if(act==='stand'){if(typeof angebotStandSheet!=='function')return;openSheet(angebotStandSheet(t,id));return}
     if(typeof v3CanEdit==='function'&&isV3(t)&&!v3CanEdit(t))throw new Error(typeof V3_LOCK_TXT!=='undefined'?V3_LOCK_TXT:'Diese Reise kann gerade nicht geändert werden.');

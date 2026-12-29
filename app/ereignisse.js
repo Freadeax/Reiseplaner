@@ -296,7 +296,11 @@ function tSuche(t,opt){
  if(!(opt&&opt.embedded))return html;
  /* Im Unterkunft-Reiter (app/unterkuenfte.js): Filter, konkrete Angebote und Vergleich; Suchlinks stehen dort je Unterkunftsart */
  const parts=html.split(/(?=<section class="block)/);
- return [parts[1],parts[3],parts[4],parts[6]].map(x=>String(x||'').replace(/<h2>\d · /,'<h2>')).join('');
+ const innen=(x,weg)=>String(x||'').replace(/^<section class="block">/,'').replace(/<\/section>$/,'').replace(weg,'');
+ /* Kurz halten: Angebote zuerst, Vergleich ab dem ersten Angebot, Filter und Sicherung in Ebenen */
+ return String(parts[3]||'').replace(/<h2>\d · /,'<h2>')+(all.length?String(parts[4]||'').replace(/<h2>\d · /,'<h2>'):'')+'<section class="block">'+
+  fold('suche-was','Suche und Filter',(q.destination||'Ort noch offen')+(moreN?' · '+moreN+' Filter aktiv':''),innen(parts[1],'<h2>1 · Was sucht ihr?</h2>'),{force:!!all.length&&!matches.length})+
+  fold('suche-daten','Sichern und wiederherstellen','Datei und lokale Sicherungspunkte',innen(parts[6],'<h2>Eure Daten gehören euch</h2>'),{force:!!Store.historyError})+'</section>';
 }
 function applyOffer(t,o){
  validateOffer(o);if(!offerCurrent(o,t)||o.availability==='unavailable')throw new Error('Zeitraum, Personen, Gültigkeit oder Verfügbarkeit passen nicht.');
