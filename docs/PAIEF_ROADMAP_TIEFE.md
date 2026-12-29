@@ -209,7 +209,7 @@ Ausgangslagen am 29.12.2026 am Code oder in Chromium geprüft, außer es steht �
 **Fertig, wenn** der Bereich höchstens fünf Bildschirmhöhen mit gewählter Unterkunft hat und der Klicktest grün ist.
 
 ## B4 Oberflächenprüfung und Klicktest schnell
-**Erledigt am 29.12.2026 mit commit 043faff.**
+**Erledigt am 29.12.2026 mit commit 043faff (Prüfung) und 775725e (Klicktest).**
 
 **Prio P2, Risiko niedrig.** Nutzen: Fehler bei Kontrast, Beschriftung und Tippflächen fallen vor der Veröffentlichung auf.
 
