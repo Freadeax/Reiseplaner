@@ -108,6 +108,12 @@ const offen = (a, id) => a.openCosts(a.Store.get(id));
   assert(a.openCosts(doppelt).some(x => /2 Posten „Parken und Maut“: möglicherweise doppelt/.test(x)));
   const geb = J(get()); geb.extraCosts = [{ id: 'kg1', t: 'Endreinigung und Gebühren', c: 80, note: '' }];
   assert(a.openCosts(geb).some(x => /Gebühren im Angebot: möglicherweise doppelt/.test(x)));
+  { const x = J(geb); x.offers[0].cancel = { on: '2026-12-02', fee: 0 }; assert(!a.openCosts(x).some(y => /doppelt/.test(y)), 'storniertes Angebot zählt nicht'); }
+  const g = a.silvesterTemplate(); Object.assign(g, J(geb), { id: 'tgeb', ledger: { 'xc:kg1': { status: 'gebucht', paid: 80 } } }); assert(a.Store.put(J(g))); const gg = () => a.Store.get('tgeb');
+  const doppelte = () => a.openCosts(gg()).filter(y => /doppelt/.test(y)).length;
+  assert.equal(doppelte(), 1); assert(run('f5KlaerSheet')(gg(), 'angebot-gebuehren').includes('Sind getrennte Kosten'));
+  assert(K(gg(), 'angebot-gebuehren', { none: true }).ok); assert.equal(doppelte(), 0, 'auch bei gebuchtem Posten lösbar'); a.validateExtras(gg());
+  { const x = J(gg()); x.offers[0].price = 700; assert(a.openCosts(x).some(y => /doppelt/.test(y)), 'anderer Preis: wieder offen'); }
   const s = a.silvesterTemplate(); s.schemaVersion = 5; s.kmSrc = 'schaetzung'; s.routeKm = null; s.km = 180; assert(a.Store.put(J(s)));
   const schritt = () => run('planningNextSteps')(a.Store.get(s.id)).some(x => /Fahrstrecke prüfen/.test(JSON.stringify(x)));
   if (a.openCostItems(a.Store.get(s.id)).some(x => x.punkt === 'strecke')) { assert(schritt()); assert(K(a.Store.get(s.id), 'strecke', { none: true }).ok); assert(!schritt(), 'geklärte Strecke ist kein nächster Schritt'); } else assert.fail('Strecke sollte offen sein');

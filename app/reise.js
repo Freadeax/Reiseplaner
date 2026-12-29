@@ -187,7 +187,7 @@ function resetStay(t){t.stayQuote=null;t.activeOfferId=null;t.cardConfirmed=fals
 /* Offene Kostenangaben. Reine Prüfpunkte (Parken, Gebühren, Strecke, Tarife) lassen sich als geklärt markieren: gespeichert in deadlineAck unter
    'open:<punkt>:<Stand>'. Der Stand hängt an Ort, Unterkunft, Zeitraum und Personen; ändert sich etwas davon, ist der Punkt wieder offen.
    note 'xc:<id>' verweist auf den eingetragenen Kostenposten; fehlt der Posten, gilt der Punkt als offen. Fehlende Preise sind nicht abhakbar. */
-const KLAER_TITEL={parken:'Parken und Maut',gebuehren:'Endreinigung und Gebühren',strecke:'Fahrstrecke',verleih:'Verleih',kurs:'Skikurs',skipass:'Skipass'};
+const KLAER_TITEL={parken:'Parken und Maut',gebuehren:'Endreinigung und Gebühren',strecke:'Fahrstrecke',verleih:'Verleih',kurs:'Skikurs',skipass:'Skipass','zweimal-parken':'Doppelte Posten Parken und Maut','zweimal-gebuehren':'Doppelte Posten Endreinigung und Gebühren','angebot-gebuehren':'Gebühren neben dem Angebot'};
 const KLAER_BETRAG=['parken','gebuehren']; /* bei den übrigen steckt schon ein Planwert in der Summe: nur bestätigen, sonst doppelt */
 function klaerKey(punkt,basis){let h=5381;const s=JSON.stringify(basis);for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return 'open:'+punkt+':'+h.toString(36)}
 function klaerPosten(t,ack){const m=/^xc:(.+)$/.exec(ack&&ack.note||'');return m?(t.extraCosts||[]).find(e=>e.id===m[1])||null:null}
@@ -218,9 +218,9 @@ function openCostItems(t){const items=[],out={push(...a){a.forEach(text=>items.p
   if(c.gearDays>5)pruef('verleih','Verleih über 5 Tage: Tarif beim Verleih erfragen',[t.place,c.gearDays,wann]);
   if(c.kursDays.length>3)pruef('kurs','Kurs über 3 Tage: Preis bei der Skischule erfragen',[t.place,c.kursDays.length,wann]);
   if(c.passDays.size>3&&!(pl.cardPass&&t.cardConfirmed===true))pruef('skipass','Skipass über 3 Tage: Mehrtagestarif prüfen',[t.place,c.passDays.size,wann]);}
- /* Schutz vor Doppelzählung: nicht abhakbar, bis der überzählige Posten entfernt ist */
- KLAER_BETRAG.forEach(p=>{const n=(t.extraCosts||[]).filter(e=>e.t===KLAER_TITEL[p]&&num(e.c,0)>0).length;if(n>1)out.push(n+' Posten „'+KLAER_TITEL[p]+'“: möglicherweise doppelt gezählt')});
- if(o){const e=klaerAlt(t,'gebuehren');if(e&&num(e.c,0)>0)out.push('Eigener Posten „'+e.t+'“ und Gebühren im Angebot: möglicherweise doppelt gezählt')}
+ /* Schutz vor Doppelzählung: Hinweis je Lage, abhakbar („getrennt berechnet“), bei anderem Betrag, Posten oder Angebot wieder offen */
+ KLAER_BETRAG.forEach(p=>{const x=(t.extraCosts||[]).filter(e=>e.t===KLAER_TITEL[p]&&num(e.c,0)>0);if(x.length>1)pruef('zweimal-'+p,x.length+' Posten „'+KLAER_TITEL[p]+'“: möglicherweise doppelt gezählt',x.map(e=>[e.id,e.c]))});
+ if(o&&!o.cancel){const e=klaerAlt(t,'gebuehren');if(e&&num(e.c,0)>0)pruef('angebot-gebuehren','Eigener Posten „'+e.t+'“ und Gebühren im Angebot: möglicherweise doppelt gezählt',[o.id,o.price,o.fees||null,e.id,e.c])}
  return items;
 }
 /* Offene Punkte einzeln, Prüfpunkte mit „Klären“; Geklärtes bleibt mit Datum sichtbar und lässt sich zurücknehmen. */
