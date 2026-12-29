@@ -694,12 +694,12 @@ function render(){
     v.innerHTML=storageRecoveryBlock()+(UI.view==='neu'?vNeu():UI.view==='planen'&&typeof vPlanen==='function'?vPlanen():UI.view==='reise'?vReise():UI.view==='konto'?vKonto()+(typeof kontoDaten==='function'?kontoDaten():'')+(typeof deviceSection==='function'?deviceSection():'')+kontoDarstellung():UI.view==='entdecken'?vEntdecken():UI.view==='heute'?vHeute():UI.view==='erinnerungen'?vErinnerungen():vReisen());
     renderNav();
     renderDock();
-    document.title=pageTitle();
   }catch(err){
     console.error('Reiseplaner: Ansicht konnte nicht aufgebaut werden',err);
     v.innerHTML=storageRecoveryBlock()+'<section class="block"><h1>Die Ansicht konnte nicht geladen werden</h1><p>Deine gespeicherten Reisen wurden nicht gelöscht. Schließe die Vorschau und öffne die App im Browser. Falls es dort genauso aussieht, sende uns diese Fehlermeldung: '+esc(err&&err.message||'Unbekannter Fehler')+'</p><button type="button" class="btn" data-go="reisen">Zur Reiseübersicht</button></section>';
     $('#dock').hidden=true;
   }
+  document.title=pageTitle();
 }
 function renderDock(){
   const t=UI.view==='reise'?cur():null, d=$('#dock');

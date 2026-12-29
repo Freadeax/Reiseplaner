@@ -43,6 +43,10 @@ const keys = items => items.map(x => x.key).join(',');
   assert(alle.every(x => x.endsWith('Reiseplaner') && x !== 'Reiseplaner'), alle.join(' | '));
   assert.equal(alle[8], 'Kosten · Winter <b> · Reiseplaner'); /* Text, kein HTML */
   assert(!/2026|geheimort/i.test(alle.join()), 'kein Datum, kein Ort');
+  a.Store.put(a.newTrip({ id: 'ttag', title: 'Tour', type: 'tag' }));
+  assert.equal(titel('r-ttag-unterkunft'), 'Ziel & Anreise · Tour · Reiseplaner', 'Bereichsname wie in der Navigation');
+  vm.runInContext('vKonto=()=>{throw new Error("absichtlich")}', ctx); const err = ctx.console.error; ctx.console.error = () => {};
+  assert.equal(titel('konto'), 'Konto · Reiseplaner', 'auch die Fehleransicht behält keinen alten Titel'); ctx.console.error = err;
   const m = JSON.parse(fs.readFileSync(__dirname + '/../manifest.webmanifest', 'utf8')), farbe = /name="theme-color" content="([^"]+)"/.exec(html)[1];
   assert.equal(m.theme_color, farbe, 'Manifest und Startseite nennen dieselbe Farbe');
 }
