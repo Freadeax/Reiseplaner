@@ -45,12 +45,13 @@ const a = context.window.__app;
     assert.equal(u.state, 'unsicher'); assert.equal(u.open, n); assert.equal(u.left, s.budget - a.cost(s).total);
     assert(u.text.includes('noch nicht sicher im Budget') && u.text.includes(n + ' Angaben offen'), u.text); assert.equal(u.color, 'var(--warn)', 'nie grün');
     assert(a.budgetSection(s).includes('Noch nicht sicher im Budget:'));
+    assert(/class="budget-bar" style="--ok:var\(--warn\)"/.test(a.budgetSection(s)), 'Balken nicht grün, solange etwas offen ist');
     const ueber = a.tUeber(s); assert(ueber.includes('data-budget-state="unsicher"') && ueber.includes('noch nicht sicher im Budget'), 'Überblick sagt dasselbe');
     assert.equal(JSON.stringify(s), vorher, 'Reise unverändert');
     s.budget = 100; assert.equal(a.budgetUrteil(s).state, 'ueber'); assert(a.budgetUrteil(s).text.includes('dazu ' + n + ' Angaben offen'));
     s.budget = 0; assert.equal(a.budgetUrteil(s).state, 'ohne'); assert.equal(a.budgetUrteil(s).left, null);
     const zu = a.newTrip({ budget: 1000, persons: 2, nights: 0, travel: 'bahn', ticket: 50 });
-    assert.deepEqual(Array.from(a.openCosts(zu)), []); assert.equal(a.budgetUrteil(zu).state, 'im', 'nichts offen: im Budget'); assert(a.budgetSection(zu).includes('Spielraum im Budget'));
+    assert.deepEqual(Array.from(a.openCosts(zu)), []); assert.equal(a.budgetUrteil(zu).state, 'im', 'nichts offen: im Budget'); assert(a.budgetSection(zu).includes('Spielraum im Budget') && !a.budgetSection(zu).includes('--warn'));
   }
   /* Über Budget */
   t.budget = 10; x = a.budgetCheck(t);

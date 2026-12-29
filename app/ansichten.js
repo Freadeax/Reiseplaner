@@ -164,7 +164,7 @@ function tAngebote(t){
   (list.length?'<div class="grid wide">'+list.map(x=>{const p=x.p,pl=PLACES[p.place],st=STAYS.find(s=>s.id===p.stay),active=t.packageId===p.id;
    return '<div class="card'+(active?' sel':'')+'"><div class="between"><span class="eyebrow">'+esc(pl.name)+'</span><span class="badge'+(p.kurs?' plus':' ok')+'">'+(p.kurs?'mit Kurs':'ohne Kurs')+'</span></div><h3>'+esc(p.name)+'</h3><p class="small">'+esc(p.pitch)+'</p>'+
    '<p class="small muted">'+esc(st.name)+' · '+p.items.length+' Programmpunkte</p><div class="badges">'+p.focus.map(f=>'<span class="badge">'+FOCUS[f]+'</span>').join('')+'</div>'+
-   '<div class="foot"><span class="price num" style="color:'+(b&&x.tot>b?'var(--bad)':'var(--ok)')+'">'+eur(x.tot)+'</span>'+
+   '<div class="foot"><span class="price num" style="color:'+(b&&x.tot>b?'var(--bad)':'var(--ink)')+'">≈ '+eur(x.tot)+'</span>'+
    (active?'<span class="badge ok">übernommen</span>':(UI.confirm==='pkg-'+p.id?'<button type="button" class="btn sm" data-act="pkg-apply" data-val="'+p.id+'">Ja, ersetzen</button><button type="button" class="btn ghost sm" data-act="pkg-cancel">Nein</button>':'<button type="button" class="btn sm" data-act="pkg-ask" data-val="'+p.id+'">Übernehmen</button>'))+
    '<button type="button" class="btn ghost sm" data-act="pkg-view" data-val="'+p.id+'">Ablauf</button></div></div>'}).join('')+'</div>':'<div class="empty">Kein Angebot passt zu diesen Filtern.</div>')+'</section>';
 }
