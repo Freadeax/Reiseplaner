@@ -33,6 +33,24 @@ function load() {
 const at = s => new Date(s + 'T12:00:00'); // lokale Mittagszeit
 const keys = items => items.map(x => x.key).join(',');
 
+/* ---------- Seitentitel je Ansicht ---------- */
+{
+  const { a, ctx } = load();
+  a.Store.put(a.newTrip({ id: 'ttitel', title: 'Winter <b>', place: 'geheimort', start: '2026-12-30', end: '2027-01-03', dateMode: 'fix' }));
+  const titel = r => { vm.runInContext('go(' + JSON.stringify(r) + ')', ctx); return ctx.document.title; };
+  const alle = ['reisen', 'entdecken', 'heute', 'erinnerungen', 'konto', 'neu', 'planen', 'r-ttitel-ueber', 'r-ttitel-kosten', 'r-ttitel-plan', 'r-ttitel-unterkunft'].map(titel);
+  assert.equal(new Set(alle).size, alle.length, 'jede Ansicht hat einen eigenen Titel: ' + alle.join(' | '));
+  assert(alle.every(x => x.endsWith('Reiseplaner') && x !== 'Reiseplaner'), alle.join(' | '));
+  assert.equal(alle[8], 'Kosten · Winter <b> · Reiseplaner'); /* Text, kein HTML */
+  assert(!/2026|geheimort/i.test(alle.join()), 'kein Datum, kein Ort');
+  a.Store.put(a.newTrip({ id: 'ttag', title: 'Tour', type: 'tag' }));
+  assert.equal(titel('r-ttag-unterkunft'), 'Ziel & Anreise · Tour · Reiseplaner', 'Bereichsname wie in der Navigation');
+  vm.runInContext('vKonto=()=>{throw new Error("absichtlich")}', ctx); const err = ctx.console.error; ctx.console.error = () => {};
+  assert.equal(titel('konto'), 'Konto · Reiseplaner', 'auch die Fehleransicht behält keinen alten Titel'); ctx.console.error = err;
+  const m = JSON.parse(fs.readFileSync(__dirname + '/../manifest.webmanifest', 'utf8')), farbe = /name="theme-color" content="([^"]+)"/.exec(html)[1];
+  assert.equal(m.theme_color, farbe, 'Manifest und Startseite nennen dieselbe Farbe');
+}
+
 /* ---------- 1. Einträge der Hauptnavigation ---------- */
 {
   const { a } = load();

@@ -699,6 +699,7 @@ function render(){
     v.innerHTML=storageRecoveryBlock()+'<section class="block"><h1>Die Ansicht konnte nicht geladen werden</h1><p>Deine gespeicherten Reisen wurden nicht gelöscht. Schließe die Vorschau und öffne die App im Browser. Falls es dort genauso aussieht, sende uns diese Fehlermeldung: '+esc(err&&err.message||'Unbekannter Fehler')+'</p><button type="button" class="btn" data-go="reisen">Zur Reiseübersicht</button></section>';
     $('#dock').hidden=true;
   }
+  document.title=pageTitle();
 }
 function renderDock(){
   const t=UI.view==='reise'?cur():null, d=$('#dock');

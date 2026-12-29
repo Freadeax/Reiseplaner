@@ -124,6 +124,14 @@ function vorabendTrip({t,ph},now){
   (typeof naechstesBlock==='function'?naechstesBlock(t,now):'')+
   (d?'<section class="block"><h2>Anreisetag · '+esc(d.label)+'</h2><div class="panel">'+dayList(t,d,days.length-1)+'</div><p class="small muted">Aus eurem Plan. Verkehr, Wetter und Öffnungszeiten vor der Abfahrt selbst prüfen.</p></section>':'')+'</div>';
 }
+/* Titel im Browser-Tab und Verlauf: Bereich, Reisetitel, App. Nie Ort, Datum oder Betrag (Verlauf ist für andere am Gerät lesbar). */
+const START_TITEL=document.title||'Reisen · Reiseplaner'; /* aus index.html, auch für Suchmaschinen */
+function pageTitle(){
+ if(UI.view==='reisen')return START_TITEL;
+ const t=UI.view==='reise'?cur():null,nav=NAV_DEF.find(([key])=>key===UI.view);
+ const teil=t?(typeof aufbauName==='function'?aufbauName(t,subBereich(UI.tab)):subBereich(UI.tab).label):nav?nav[1]:UI.view==='planen'?'Reise planen':UI.view==='neu'?'Neue Reise':'';
+ return [teil,t&&t.title,'Reiseplaner'].filter(Boolean).join(' · ');
+}
 function vHeute(now){
  const run=runningTrips(now),bald=startingTrips(now);
  const head='<section class="block"><span class="eyebrow">Unterwegs</span><h1>Heute</h1>';
