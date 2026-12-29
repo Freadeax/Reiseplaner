@@ -129,7 +129,7 @@ const START_TITEL=document.title||'Reisen · Reiseplaner'; /* aus index.html, au
 function pageTitle(){
  if(UI.view==='reisen')return START_TITEL;
  const t=UI.view==='reise'?cur():null,nav=NAV_DEF.find(([key])=>key===UI.view);
- const teil=t?(typeof aufbauName==='function'?aufbauName(t,subBereich(UI.tab).key):subBereich(UI.tab).label):nav?nav[1]:UI.view==='planen'?'Reise planen':UI.view==='neu'?'Neue Reise':'';
+ const teil=t?(typeof aufbauName==='function'?aufbauName(t,subBereich(UI.tab)):subBereich(UI.tab).label):nav?nav[1]:UI.view==='planen'?'Reise planen':UI.view==='neu'?'Neue Reise':'';
  return [teil,t&&t.title,'Reiseplaner'].filter(Boolean).join(' · ');
 }
 function vHeute(now){
