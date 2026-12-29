@@ -113,6 +113,10 @@ const offen = (a, id) => a.openCosts(a.Store.get(id));
   const doppelte = () => a.openCosts(gg()).filter(y => /doppelt/.test(y)).length;
   assert.equal(doppelte(), 1); assert(run('f5KlaerSheet')(gg(), 'angebot-gebuehren').includes('Sind getrennte Kosten'));
   assert(K(gg(), 'angebot-gebuehren', { none: true }).ok); assert.equal(doppelte(), 0, 'auch bei gebuchtem Posten lösbar'); a.validateExtras(gg());
+  { /* Cloud (jsonb) liefert andere Schlüsselreihenfolge: Klärung bleibt */
+    const dreh = v => Array.isArray(v) ? v.map(dreh) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).reverse().map(k => [k, dreh(v[k])])) : v;
+    const x = J(gg()); x.transport = { out: [{ mode: 'auto', from: { name: 'A', lat: 1 }, to: { name: 'B', lat: 2 } }], back: [] };
+    assert(!a.openCosts(dreh(J(gg()))).some(y => /doppelt/.test(y))); assert.deepEqual(J(a.openCostItems(dreh(x)).map(i => i.key)), J(a.openCostItems(x).map(i => i.key))); }
   { const x = J(gg()); x.offers[0].price = 700; assert(a.openCosts(x).some(y => /doppelt/.test(y)), 'anderer Preis: wieder offen'); }
   const s = a.silvesterTemplate(); s.schemaVersion = 5; s.kmSrc = 'schaetzung'; s.routeKm = null; s.km = 180; assert(a.Store.put(J(s)));
   const schritt = () => run('planningNextSteps')(a.Store.get(s.id)).some(x => /Fahrstrecke prüfen/.test(JSON.stringify(x)));

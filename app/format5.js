@@ -184,7 +184,7 @@ function f5KlaerSheet(t,punkt){
   return '<h2>'+esc(KLAER_TITEL[punkt])+' klären</h2><p class="small">'+esc(x.text)+'.</p>'+
     (b?'<label class="fld"><span>Betrag für die ganze Reise (€)</span><input id="f5-klaer-amount" type="text" inputmode="decimal" value="'+(alt?esc(String(alt.c).replace('.',',')):'')+'"></label><p class="small muted">'+(alt?'Aktualisiert den vorhandenen Posten „'+esc(alt.t)+'“.':'Der Betrag erscheint unter „Eigene Kostenposten“ und zählt in der Gesamtsumme.')+(punkt==='parken'&&activeOffer(t)?' Parkgebühren der Unterkunft gehören ins Angebot, nicht hierher.':'')+'</p>'
       :'<p class="small muted">'+(/-/.test(punkt)?'Zählt ein Betrag doppelt, entfernt zuerst den überzähligen Posten. Sind es wirklich getrennte Kosten, bestätigt das hier.':'Der Planwert in der Aufstellung bleibt unverändert. Weicht der echte Preis ab, tragt ihn zuerst dort ein.')+'</p>')+
-    '<p class="small muted">Ändern sich Ort, Unterkunft, Zeitraum oder Personen, ist der Punkt wieder offen.</p>'+f5Upgrade(t)+'<p id="f5-error" class="small" role="alert" tabindex="-1" hidden></p><div class="row">'+
+    '<p class="small muted">'+(/-/.test(punkt)?'Ändern sich die Beträge oder das Angebot':'Ändern sich Ort, Unterkunft, Zeitraum oder Personen')+', ist der Punkt wieder offen.</p>'+f5Upgrade(t)+'<p id="f5-error" class="small" role="alert" tabindex="-1" hidden></p><div class="row">'+
     (b?'<button type="button" class="btn" data-f5-act="klaer-save"'+id+'>Betrag speichern</button><button type="button" class="btn ghost" data-f5-act="klaer-none"'+id+'>Keine zusätzlichen Kosten</button>'
       :'<button type="button" class="btn" data-f5-act="klaer-none"'+id+'>'+(/-/.test(punkt)?'Sind getrennte Kosten':'Geprüft, passt')+'</button>')+'</div>';
 }
