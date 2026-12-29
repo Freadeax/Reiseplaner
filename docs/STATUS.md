@@ -1,5 +1,19 @@
 # Projektstand · 29.12.2026
 
+## Überarbeitung mit PAIEF, erste Runde (Claude, 29.12.)
+
+Auftrag Philipp 29.12.: ganzes Projekt mit PAIEF überarbeiten und in die Tiefe bringen. Plan für alle Bereiche: `docs/PAIEF_ROADMAP.md`, Einzelheiten je Punkt: `docs/PAIEF_ROADMAP_TIEFE.md`.
+- **Prüfungen:** `npm test` läuft parallel und findet Tests selbst, `npm run test:zukunft` prüft mit späterem Datum (auch in „Tests & Pages“).
+- **Tagesplan:** Öffnungszeiten zählen nicht mehr als Dauer (Silvester-Beispiel 7 statt 20 Std.).
+- **Budget:** Überblick, Kosten und Fußleiste nutzen dasselbe Urteil; mit offenen Angaben nie „im Budget“ und nie grün.
+- **Gebuchte Unterkunft:** gilt nach Ablauf der Angebotsfrist nicht mehr als abgelaufen.
+- **Entdecken:** Einzelwünsche und Rahmen starten zugeklappt, am Handy 3,5 statt 7,3 Bildschirmhöhen.
+- **Heute:** ab drei Tagen vor der Reise mit offenen Punkten und Anreisetag, auch neben einer laufenden Reise.
+- **Seitentitel** je Bereich, Manifest in den Farben des Reisetagebuchs.
+- **Noch nicht veröffentlicht:** offene Kostenangaben als geklärt abschließen (Roadmap A4), wartet auf Freigabe.
+
+Tests (29.12., Cloud-Container): `npm test`, `test:zukunft` (20.01.2027, 01.07.2027, 29.02.2028), `build`, `check:artifact` grün; Klicktest-Teile „entdecken“ und „completion“ in Chromium grün (Desktop, 320 px dunkel). Jede Änderung von einem getrennten Prüf-Agenten durchgesehen, Befunde behoben. Nicht getestet: iPhone, Safari, Anmeldung in Produktion.
+
 ## Test „Storno heute“ mit festem Stichtag (Claude, 29.12.)
 
 `tests/format5-more.cjs` verglich eine Frist vom 10.12.2026 mit der echten Uhr und scheiterte seit dem 11.12., damit wäre jede Veröffentlichung über „Tests & Pages“ blockiert gewesen. Jetzt fester Stichtag, geprüft vor und nach Ablauf der Frist (kostenlos, danach 50 % = 120 €). App-Code unverändert.
