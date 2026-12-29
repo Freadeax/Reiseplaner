@@ -406,6 +406,7 @@ ul.plain{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
 .mood-deck .mood-card{min-height:190px;justify-content:center}
 .mood-votes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
 .mood-votes .btn{padding:12px 6px;justify-content:center;min-width:0}
+@media(max-width:400px){.mood-votes{gap:6px}.mood-votes .btn{padding:12px 2px;font-size:.84rem;overflow-wrap:normal;hyphens:none}}
 .cat-reasons summary{cursor:pointer;padding-block:8px}
 .mood-weather{display:flex;align-items:center;gap:10px;margin-top:12px}
 .profile-summary{margin:20px 0;padding:18px;background:var(--spruce-soft);border:1px solid var(--line);border-radius:14px}
