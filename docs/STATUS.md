@@ -1,5 +1,12 @@
 # Projektstand · 29.12.2026
 
+## Korrektur: Beträge mit Tausenderpunkt (Claude, 29.12. nachts)
+
+- Zahlungen der Unterkunft, feste Stornogebühren und feste Raten im Zahlungsplan lasen „1.250“ und „1.250,00“ als 1,25 € (seit 16.11.). Solche Eingaben werden jetzt mit Hinweis abgelehnt und nicht gespeichert.
+- Früher falsch gespeicherte Beträge werden nicht geändert: Die ursprüngliche Eingabe ist nicht erhalten. Erkennbar sind sie an Beträgen von wenigen Euro in „Zahlungen“, „Stornobedingungen“ oder „Zahlungsplan“.
+
+Test: `tests/format5-more.cjs`.
+
 ## Überarbeitung mit PAIEF, zweite Runde (Claude, 29.12. abends)
 
 - **Unterkunft am Handy:** gewählte Unterkunft zuerst, Alternativen, Filter, Arten und Sicherung in Ebenen; 4,4 statt 11 Bildschirmhöhen (390 × 844, Beispielreise). Nicht mehr auffindbare Inserate stehen zuletzt.

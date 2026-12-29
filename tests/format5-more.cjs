@@ -79,7 +79,7 @@ const party = [{ id: 'pphil', name: 'Philipp' }, { id: 'ppart', name: 'Partnerin
   }
   /* 2. Teilzahlungen: bisherige Summe wird erste Zahlung, paid = Summe, Entfernen, Raten folgen */
   {
-    const { a, run } = makeApp(); a.Store.setScope('guest');
+    const { a, run, form } = makeApp(); a.Store.setScope('guest');
     const t = bookedTrip(a, 5); t.party = J(party); assert(a.Store.put(J(t)));
     const addP = run('f5AddPayment');
     assert.throws(() => addP(a.Store.get(t.id), { on: '2026-11-15', amount: '100' }), /Datum der bisherigen Zahlung \(204/);
@@ -90,6 +90,14 @@ const party = [{ id: 'pphil', name: 'Philipp' }, { id: 'ppart', name: 'Partnerin
     assert(addP(a.Store.get(t.id), { on: '2026-11-16', amount: '0,10' }).ok); assert.equal(a.Store.get(t.id).offers[0].paid, 304.6, 'Cent-genau');
     assert.throws(() => addP(a.Store.get(t.id), { on: '2026-11-16', amount: '0' }), /größer als 0/);
     assert.throws(() => addP(a.Store.get(t.id), { on: '', amount: '5' }), /Datum fehlt/);
+    /* Tausenderpunkt: ablehnen statt als 1,25 € speichern (Zahlung, Stornogebühr, Rate) */
+    for (const x of ['1.250', '1.250,00', '1,250', '1 250', '12 €', '-5', '1e3', '0,001'])
+      assert.throws(() => addP(a.Store.get(t.id), { on: '2026-11-16', amount: x }), /ohne Tausenderpunkt/, x);
+    assert.equal(a.Store.get(t.id).offers[0].paid, 304.6, 'nichts gespeichert');
+    const M = run('f5Money'); assert.deepEqual(['1250', '1250,5', '1250.50', ' 45,50 ', 0, 12.5].map(x => M(x, 'x')), [1250, 1250.5, 1250.5, 45.5, 0, 12.5]);
+    assert.throws(() => M('', 'x'), /Betrag fehlt/);
+    Object.assign(form, { 'f5-st-date-0': '2026-12-10', 'f5-st-kind-0': 'fee', 'f5-st-val-0': '1.250' }); assert.throws(() => run('f5ReadCancel')(), /ohne Tausenderpunkt/);
+    form['f5-st-val-0'] = '1250'; assert.equal(run('f5ReadCancel')().steps[0].fee, 1250);
     const id = a.Store.get(t.id).offers[0].payments[1].id;
     assert(run('f5RemovePayment')(a.Store.get(t.id), id).ok); o = a.Store.get(t.id).offers[0];
     assert.equal(o.paid, 204.1); assert.equal(o.payments.length, 2);

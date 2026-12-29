@@ -54,7 +54,12 @@ function f5At(date,time,what){
   if(!pd(date))throw new Error(what+': Datum ungültig.');
   return {date,time:time||null,tz:null};
 }
-function f5Money(v,what){const x=num(v,NaN);if(!isFinite(x)||x<0)throw new Error(what+': Betrag prüfen.');return Math.round(x*100)/100}
+/* Streng lesen: „1.250“ und „1.250,00“ wurden sonst zu 1,25 €. Lieber ablehnen als raten. */
+function f5Money(v,what){
+  const s=String(v==null?'':v).trim();if(!s)throw new Error(what+': Betrag fehlt.');
+  if(!/^\d{1,10}([.,]\d{1,2})?$/.test(s))throw new Error(what+': Betrag wie 1250 oder 45,50 eintragen, ohne Tausenderpunkt.');
+  return Math.round(num(s,0)*100)/100;
+}
 function f5ReadCancel(){
   const fu=f5At(f5Val('f5-fu-date'),f5Val('f5-fu-time'),'Kostenlos bis'),steps=[];
   for(let i=0;i<F5_STEPS;i++){
@@ -230,9 +235,9 @@ const PAY_ID_RE=/^[a-z][a-z0-9]{3,40}$/;
 function f5PayId(list){const have=new Set(list.map(x=>x.id));let n=list.length+1;while(have.has('zahl'+n))n++;return 'zahl'+n}
 const f5Cents=x=>Math.round(+x*100);
 function f5AddPayment(t,inp,opt){
-  const on=String(inp&&inp.on||'').trim(),amount=num(inp&&inp.amount,NaN),by=String(inp&&inp.by||'').trim()||null;
+  const on=String(inp&&inp.on||'').trim(),amount=f5Money(inp&&inp.amount,'Zahlung'),by=String(inp&&inp.by||'').trim()||null;
   if(!pd(on))throw new Error('Zahlung: Datum fehlt oder ist ungültig.');
-  if(!isFinite(amount)||amount<=0)throw new Error('Zahlung: Betrag größer als 0 angeben.');
+  if(!(amount>0))throw new Error('Zahlung: Betrag größer als 0 angeben.');
   if(by&&!(t.party||[]).some(p=>p.id===by))throw new Error('Zahlung: Person gibt es in dieser Reise nicht.');
   return f5Commit(t,c=>{
     const o=activeOffer(c);if(!o)throw new Error('Keine Unterkunft gewählt.');
