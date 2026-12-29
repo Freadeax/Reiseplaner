@@ -228,12 +228,14 @@ function offerEvaluation(o,t,q){
  if(q.maxDrive!==''){if(o.drive==null)unknown.push('Fahrzeit');else if(o.drive>+q.maxDrive)failed.push('Fahrzeit');}
  if(q.minRating!==''){if(o.rating==null)unknown.push('Bewertung');else if(o.rating<+q.minRating)failed.push('Bewertung');}
  if(q.type&&o.type!==q.type)failed.push('Unterkunftsart');if(q.provider&&o.provider!==q.provider)failed.push('Anbieter');
- if(q.destination.trim()&&!String(o.location).toLocaleLowerCase('de').includes(q.destination.trim().toLocaleLowerCase('de')))failed.push('Suchort');
+ if(q.destination.trim()&&!destinationMatch(o.location,q.destination))failed.push('Suchort');
  if(o.availability==='unavailable')failed.push('Nicht verfügbar');
  if(q.onlyCurrent&&(!offerCurrent(o,t)||o.availability!=='available'))failed.push('Zeitraum / Verfügbarkeit');
  if(q.onlyFavorites&&!o.favorite)failed.push('Merkliste');
  return {amounts,failed,unknown,points,possible,match:failed.length===0&&unknown.length===0};
 }
+/* „Oberjoch / Bad Hindelang“ nennt zwei Orte: ein Treffer genügt. Komma und Leerzeichen trennen nicht. */
+function destinationMatch(location,wanted){const klein=v=>String(v||'').trim().toLocaleLowerCase('de'),ort=klein(location),teile=String(wanted||'').split('/').map(klein).filter(Boolean);return !teile.length||teile.some(x=>ort.includes(x));}
 function filteredOffers(t,q){return (t.offers||[]).map(o=>({o,e:offerEvaluation(o,t,q)})).filter(x=>x.e.match).sort((a,b)=>q.sort==='price'?a.e.amounts.total-b.e.amounts.total:q.sort==='drive'?(a.o.drive==null?Infinity:a.o.drive)-(b.o.drive==null?Infinity:b.o.drive):q.sort==='rating'?(b.o.rating==null?-1:b.o.rating)-(a.o.rating==null?-1:a.o.rating):b.e.points-a.e.points||a.e.amounts.unknown.length-b.e.amounts.unknown.length||a.e.amounts.total-b.e.amounts.total);}
 function validateOffer(o){
  if(!o||typeof o!=='object'||!/^o[a-z0-9]+$/i.test(o.id)||typeof o.name!=='string'||!o.name.trim()||o.name.length>160||typeof o.location!=='string'||!o.location.trim()||o.location.length>160||!PROVIDERS.some(p=>p.id===o.provider)||!['hotel','fewo','pension','other'].includes(o.type))throw new Error('Angebotsname, Ort, Anbieter und Unterkunftsart prüfen.');

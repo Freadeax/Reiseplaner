@@ -1526,58 +1526,68 @@ async function iosDesign(browser,base,name,ctxOpts){
     return c; };
   const now = new Date('2027-05-02T10:00:00');
   try {
-    await run(browser, base, 'desktop', { viewport: { width: 1280, height: 900 } }, now);
-    await folds(browser, base, 'ebenen-390', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-    await folds(browser, base, 'ebenen-desktop', { viewport: { width: 1280, height: 900 } });
-    await run(browser, base, 'mobil', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, now);
-    await run(browser, base, 'dunkel-schmal', { viewport: { width: 320, height: 640 }, colorScheme: 'dark' }, now);
-    await entdecken(browser, base, 'desktop', { viewport: { width: 1280, height: 900 } });
-    await entdecken(browser, base, 'dunkel-schmal', { viewport: { width: 320, height: 640 }, colorScheme: 'dark' });
-    await completion(browser, base, 'desktop', { viewport: {width:1280,height:900} });
-    await completion(browser, base, 'dunkel-schmal', { viewport: {width:320,height:640},colorScheme:'dark' });
-    await appearances(browser,base,'design-desktop',{viewport:{width:1280,height:900}});
-    await appearances(browser,base,'design-mobil',{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
-    await appearances(browser,base,'design-dunkel',{viewport:{width:320,height:640},colorScheme:'dark'});
-    await checklistModules(browser,base,'module-desktop',{viewport:{width:1280,height:900}});
-    await costNotes(browser,base,'kosten-notizen-desktop',{viewport:{width:1280,height:900}});
-    await costNotes(browser,base,'kosten-notizen-320',{viewport:{width:320,height:640},colorScheme:'dark',isMobile:true,hasTouch:true});
-    await checklistModules(browser,base,'module-mobil',{viewport:{width:320,height:640},colorScheme:'dark'});
-    await sheetKeyboard(browser,base,'dialog-desktop',{viewport:{width:1280,height:900}});
-    await sheetKeyboard(browser,base,'dialog-mobil',{viewport:{width:320,height:640},colorScheme:'dark'});
-    await tripShelfFlow(browser,base,'regal-desktop',{viewport:{width:1280,height:900}});
-    await tripShelfFlow(browser,base,'regal-mobil',{viewport:{width:320,height:640},colorScheme:'dark'});
-    await routeProposalGuard(browser,base,'route-desktop',{viewport:{width:1280,height:900}});
-    await routeProposalGuard(browser,base,'route-mobil',{viewport:{width:320,height:640},colorScheme:'dark'});
-    await routeEndpointFlow(browser,base,'ortswechsel-desktop',{viewport:{width:1280,height:900}});
-    await routeEndpointFlow(browser,base,'ortswechsel-mobil',{viewport:{width:320,height:640},colorScheme:'dark'});
-    await layoutStructure(browser,base,'struktur-desktop',{viewport:{width:1280,height:900}});
-    await layoutStructure(browser,base,'struktur-mobil',{viewport:{width:320,height:640},colorScheme:'dark'});
-    await v3EditorFlow(browser,base,'v3-desktop',{viewport:{width:1280,height:900}});
-    await v3EditorFlow(browser,base,'v3-320',{viewport:{width:320,height:640},colorScheme:'dark'});
-    await journalFlow(browser,base,'tagebuch-desktop',{viewport:{width:1280,height:900}});
-    await journalFlow(browser,base,'tagebuch-320',{viewport:{width:320,height:640},colorScheme:'dark',isMobile:true,hasTouch:true});
-    await storageAdapter(browser,base,'speicher-desktop',{viewport:{width:1280,height:900}});
-    await storageAdapter(browser,base,'speicher-320',{viewport:{width:320,height:640},colorScheme:'dark'});
-    await splitFlow(browser,base,'aufteilung-desktop',{viewport:{width:1280,height:900}});
-    await splitFlow(browser,base,'aufteilung-320',{viewport:{width:320,height:640},colorScheme:'dark',isMobile:true,hasTouch:true});
-    await navFlow(browser,base,'navigation-320',{viewport:{width:320,height:640},colorScheme:'dark',isMobile:true,hasTouch:true});
-    await navFlow(browser,base,'navigation-390',{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
-    await subPages(browser,base,'unterseiten-desktop',{viewport:{width:1280,height:900}});
-    await subPages(browser,base,'unterseiten-320',{viewport:{width:320,height:640},colorScheme:'dark',isMobile:true,hasTouch:true});
-    await subPages(browser,base,'unterseiten-390',{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
-    await navFlow(browser,base,'navigation-desktop',{viewport:{width:1280,height:900}});
-    await bookFlow(browser,base,'reisebuch-320',{viewport:{width:320,height:640},colorScheme:'dark',isMobile:true,hasTouch:true});
-    await bookFlow(browser,base,'reisebuch-390',{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
-    await bookFlow(browser,base,'reisebuch-desktop',{viewport:{width:1280,height:900}});
-    await iosDesign(browser,base,'ios-320',{viewport:{width:320,height:640},colorScheme:'dark',isMobile:true,hasTouch:true,reducedMotion:'reduce'});
-    await iosDesign(browser,base,'ios-390',{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
-    await iosDesign(browser,base,'ios-390-ruhig',{viewport:{width:390,height:844},reducedMotion:'reduce'});
-    await offline(browser, base);
+    /* Unabhängige Teile, je eigener Browser-Kontext. TEILE=1 nacheinander, NUR='reisebuch|offline' nur passende Teile. */
+    const teile = [
+      () => run(browser, base, 'desktop', { viewport: { width: 1280, height: 900 } }, now),
+      () => folds(browser, base, 'ebenen-390', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }),
+      () => folds(browser, base, 'ebenen-desktop', { viewport: { width: 1280, height: 900 } }),
+      () => run(browser, base, 'mobil', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, now),
+      () => run(browser, base, 'dunkel-schmal', { viewport: { width: 320, height: 640 }, colorScheme: 'dark' }, now),
+      () => entdecken(browser, base, 'desktop', { viewport: { width: 1280, height: 900 } }),
+      () => entdecken(browser, base, 'dunkel-schmal', { viewport: { width: 320, height: 640 }, colorScheme: 'dark' }),
+      () => completion(browser, base, 'desktop', { viewport: {width:1280,height:900} }),
+      () => completion(browser, base, 'dunkel-schmal', { viewport: {width:320,height:640},colorScheme:'dark' }),
+      () => appearances(browser,base,'design-desktop',{viewport:{width:1280,height:900}}),
+      () => appearances(browser,base,'design-mobil',{viewport:{width:390,height:844},isMobile:true,hasTouch:true}),
+      () => appearances(browser,base,'design-dunkel',{viewport:{width:320,height:640},colorScheme:'dark'}),
+      () => checklistModules(browser,base,'module-desktop',{viewport:{width:1280,height:900}}),
+      () => costNotes(browser,base,'kosten-notizen-desktop',{viewport:{width:1280,height:900}}),
+      () => costNotes(browser,base,'kosten-notizen-320',{viewport:{width:320,height:640},colorScheme:'dark',isMobile:true,hasTouch:true}),
+      () => checklistModules(browser,base,'module-mobil',{viewport:{width:320,height:640},colorScheme:'dark'}),
+      () => sheetKeyboard(browser,base,'dialog-desktop',{viewport:{width:1280,height:900}}),
+      () => sheetKeyboard(browser,base,'dialog-mobil',{viewport:{width:320,height:640},colorScheme:'dark'}),
+      () => tripShelfFlow(browser,base,'regal-desktop',{viewport:{width:1280,height:900}}),
+      () => tripShelfFlow(browser,base,'regal-mobil',{viewport:{width:320,height:640},colorScheme:'dark'}),
+      () => routeProposalGuard(browser,base,'route-desktop',{viewport:{width:1280,height:900}}),
+      () => routeProposalGuard(browser,base,'route-mobil',{viewport:{width:320,height:640},colorScheme:'dark'}),
+      () => routeEndpointFlow(browser,base,'ortswechsel-desktop',{viewport:{width:1280,height:900}}),
+      () => routeEndpointFlow(browser,base,'ortswechsel-mobil',{viewport:{width:320,height:640},colorScheme:'dark'}),
+      () => layoutStructure(browser,base,'struktur-desktop',{viewport:{width:1280,height:900}}),
+      () => layoutStructure(browser,base,'struktur-mobil',{viewport:{width:320,height:640},colorScheme:'dark'}),
+      () => v3EditorFlow(browser,base,'v3-desktop',{viewport:{width:1280,height:900}}),
+      () => v3EditorFlow(browser,base,'v3-320',{viewport:{width:320,height:640},colorScheme:'dark'}),
+      () => journalFlow(browser,base,'tagebuch-desktop',{viewport:{width:1280,height:900}}),
+      () => journalFlow(browser,base,'tagebuch-320',{viewport:{width:320,height:640},colorScheme:'dark',isMobile:true,hasTouch:true}),
+      () => storageAdapter(browser,base,'speicher-desktop',{viewport:{width:1280,height:900}}),
+      () => storageAdapter(browser,base,'speicher-320',{viewport:{width:320,height:640},colorScheme:'dark'}),
+      () => splitFlow(browser,base,'aufteilung-desktop',{viewport:{width:1280,height:900}}),
+      () => splitFlow(browser,base,'aufteilung-320',{viewport:{width:320,height:640},colorScheme:'dark',isMobile:true,hasTouch:true}),
+      () => navFlow(browser,base,'navigation-320',{viewport:{width:320,height:640},colorScheme:'dark',isMobile:true,hasTouch:true}),
+      () => navFlow(browser,base,'navigation-390',{viewport:{width:390,height:844},isMobile:true,hasTouch:true}),
+      () => subPages(browser,base,'unterseiten-desktop',{viewport:{width:1280,height:900}}),
+      () => subPages(browser,base,'unterseiten-320',{viewport:{width:320,height:640},colorScheme:'dark',isMobile:true,hasTouch:true}),
+      () => subPages(browser,base,'unterseiten-390',{viewport:{width:390,height:844},isMobile:true,hasTouch:true}),
+      () => navFlow(browser,base,'navigation-desktop',{viewport:{width:1280,height:900}}),
+      () => bookFlow(browser,base,'reisebuch-320',{viewport:{width:320,height:640},colorScheme:'dark',isMobile:true,hasTouch:true}),
+      () => bookFlow(browser,base,'reisebuch-390',{viewport:{width:390,height:844},isMobile:true,hasTouch:true}),
+      () => bookFlow(browser,base,'reisebuch-desktop',{viewport:{width:1280,height:900}}),
+      () => iosDesign(browser,base,'ios-320',{viewport:{width:320,height:640},colorScheme:'dark',isMobile:true,hasTouch:true,reducedMotion:'reduce'}),
+      () => iosDesign(browser,base,'ios-390',{viewport:{width:390,height:844},isMobile:true,hasTouch:true}),
+      () => iosDesign(browser,base,'ios-390-ruhig',{viewport:{width:390,height:844},reducedMotion:'reduce'}),
+      () => offline(browser, base)
+    ];
+    const nur = process.env.NUR ? new RegExp(process.env.NUR) : null, offen = teile.filter(f => !nur || nur.test(f.toString()));
+    if (!offen.length) throw new Error('NUR passt auf keinen Teil.');
+    const anzahl = offen.length;
+    await Promise.all(Array.from({ length: Math.max(1, +process.env.TEILE || 4) }, async () => {
+      while (offen.length) { const f = offen.shift(); try { await f(); } catch (e) { errors.push(f.toString().slice(6, 90) + '\n' + (e.stack || e)); } }
+    }));
+    console.log(anzahl + ' Teile gelaufen.');
   } finally {
     await browser.close();
     srv.close();
   }
-  if (errors.length) { console.error('JavaScript-Fehler:\n' + errors.join('\n')); process.exit(1); }
+  if (errors.length) { console.error('Fehler:\n' + errors.join('\n')); process.exit(1); }
   console.log('Browser-Klicktest (Chromium: Desktop, Mobilbreite, 320 px dunkel; Umkreis-Katalog Desktop und 320 px) bestanden.');
 })().catch(e => { console.error(e); process.exit(1); });
 

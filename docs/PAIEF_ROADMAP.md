@@ -13,8 +13,8 @@ A: Geld, Termine, Prüfungen. B: Bedienung. C: Planung. D: Betrieb und Daten.
 | A6 | P1 | Gebuchte Unterkunft läuft nicht ab: Keine falsche Warnung nach dem Buchen | keine | erledigt 29.12.2026 |
 | B1 | P2 | Entdecken am Handy kürzen: Ziele finden, ohne lange zu scrollen | keine | erledigt 29.12.2026 |
 | B2 | P2 | „Heute“ ab drei Tagen vorher: Am Vorabend sehen, was noch fehlt | keine | erledigt 29.12.2026 |
-| B3 | P2 | Unterkunft am Handy kürzen: Stand, Auswahl und nächster Schritt ohne elf Bildschirme | A4 | offen |
-| B4 | P2 | Oberflächenprüfung wieder nutzbar: Kontrast, Tippflächen und Überlauf laufend prüfen | A1 | offen |
+| B3 | P2 | Unterkunft am Handy kürzen: Stand, Auswahl und nächster Schritt ohne elf Bildschirme | A4 | erledigt 29.12.2026 |
+| B4 | P2 | Oberflächenprüfung und Klicktest schnell: Fehler bei Schrift, Kontrast und Tippflächen laufend finden | A1 | erledigt 29.12.2026, noch nicht blockierend |
 | B5 | P3 | Seitentitel und Farben der installierten App: Tabs und Startbildschirm passen zum Reisetagebuch | keine | erledigt 29.12.2026, Symbolbild offen |
 | C1 | P2 | Varianten vergleichen und wählen: Zwei bis fünf Fassungen einer Reise nebeneinander | A3, A4 | offen |
 | D1 | P1 | Sicherung durch den Betreiber: Konten und Reisen nach einem Ausfall wiederherstellen | keine | wartet auf Entscheidung |

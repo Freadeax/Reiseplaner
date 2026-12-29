@@ -1,5 +1,14 @@
 # Projektstand · 29.12.2026
 
+## Überarbeitung mit PAIEF, zweite Runde (Claude, 29.12. abends)
+
+- **Unterkunft am Handy:** gewählte Unterkunft zuerst, Alternativen, Filter, Arten und Sicherung in Ebenen; 4,4 statt 11 Bildschirmhöhen (390 × 844, Beispielreise). Nicht mehr auffindbare Inserate stehen zuletzt.
+- **Ortsfilter der Angebote:** „Oberjoch / Bad Hindelang“ trifft auch ein Angebot in „Oberjoch“; vorher galt es als unpassend.
+- **Oberflächenprüfung `audit:ui`:** parallel, alle Ansichten mit aufgeklappten Ebenen, in „Tests & Pages“ (meldet, blockiert noch nicht). Gefunden und behoben: Textfelder unter 44 px, unbeschrifteter Reisename.
+- **Klicktest:** 47 Teile parallel (`TEILE=1` nacheinander, `NUR=…` einzelne Teile).
+
+Tests (29.12., Cloud-Container): `npm test`, `build`, `check:artifact`, ganzer Klicktest und `audit:ui` (0 Befunde) grün; Gegenproben mit absichtlichen Fehlern schlagen an. Nicht getestet: iPhone, Safari.
+
 ## Überarbeitung mit PAIEF, erste Runde (Claude, 29.12.)
 
 Auftrag Philipp 29.12.: ganzes Projekt mit PAIEF überarbeiten und in die Tiefe bringen. Plan für alle Bereiche: `docs/PAIEF_ROADMAP.md`, Einzelheiten je Punkt: `docs/PAIEF_ROADMAP_TIEFE.md`.

@@ -79,4 +79,9 @@ run('UI').uKind = 'baumhaus'; assert(/booking\.com\/searchresults/.test(run('uAr
   g.search = { maxPrice: 400 }; assert(/bis 400(&nbsp;|\s)€/.test(T(g)), 'Preisgrenze steht in der Zusammenfassung');
   assert(/open data-fold-fest/.test(run('fold')('x', 'a', '', '', { force: true })) && !/fest/.test(run('fold')('x', 'a', '', '', {})), 'erzwungene Ebene wird nicht gemerkt'); n++;
 }
+{ /* Ortsfilter: Doppelort trifft jeden der beiden Orte, sonst wie bisher */
+  const d = run('destinationMatch');
+  assert(d('Oberjoch', 'Oberjoch / Bad Hindelang') && d('87541 bad hindelang', 'Oberjoch / Bad Hindelang') && d('Oberstdorf', 'oberst'));
+  assert(!d('Oberstdorf', 'Oberjoch / Bad Hindelang') && !d('', 'Oberjoch') && !d('Oberstdorf', 'Oberstdorf, Allgäu') && d('Oberstdorf', ' / ') && d('Tannheim', 'Oberjoch /') === false); n++;
+}
 console.log('Unterkunft-Reiter: ' + n + ' Prüfungen bestanden (Register mit Quellen ohne Preise, Arten, Portale, Stand, Merkliste, Angebot je Unterkunft). Node-Test, kein Browser-/iPhone-Test.');

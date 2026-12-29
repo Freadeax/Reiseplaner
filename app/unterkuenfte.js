@@ -59,7 +59,7 @@ function uStatus(t){
   const s=uStand(t),st=stayOf(t);
   const nx=s.next?'<button type="button" class="btn sm" data-u-act="'+esc(s.next.act)+'"'+(s.next.id?' data-value="'+esc(s.next.id)+'"':'')+'>'+esc(s.next.label)+'</button>':'';
   const n=(t.customStays||[]).length+(t.catalog==='allgaeu'&&t.place?STAYS.filter(x=>x.place===t.place).length:0),no=(t.offers||[]).length;
-  return '<section class="block u-stand" data-u-stand="'+esc(s.state)+'"><span class="eyebrow">Eure Unterkunft</span><h2>'+esc(s.title)+'</h2>'+(st?'<div class="badges">'+uKindBadge(st)+'</div>':'')+'<p>'+esc(s.text)+'</p><div class="row">'+nx+(no?'<button type="button" class="btn ghost sm" data-u-act="go-suche">Zu den Angeboten ('+no+')</button>':'')+'</div><p class="small muted">'+n+' auf der Merkliste · '+no+' konkrete '+(no===1?'Angebot':'Angebote')+'. Preise und Verfügbarkeit stammen aus eurer Erfassung, nicht aus einer Live-Abfrage.</p></section>';
+  return '<section class="block u-stand" data-u-stand="'+esc(s.state)+'"><span class="eyebrow">Eure Unterkunft</span><h2>'+esc(s.title)+'</h2>'+(st?'<div class="badges">'+uKindBadge(st)+'</div>':'')+'<p>'+esc(s.text)+'</p><div class="row">'+nx+(no?'<button type="button" class="btn ghost sm" data-u-act="go-suche">Zu den Angeboten ('+no+')</button>':'')+'</div><p class="small muted">'+n+' auf der Merkliste · '+no+(no===1?' konkretes Angebot':' konkrete Angebote')+'. Preise und Verfügbarkeit stammen aus eurer Erfassung, nicht aus einer Live-Abfrage.</p></section>';
 }
 /* Ergänzung jeder Unterkunftskarte: Art, Angebote dieser Unterkunft, Angebot erfassen */
 function uStayExtra(t,s){

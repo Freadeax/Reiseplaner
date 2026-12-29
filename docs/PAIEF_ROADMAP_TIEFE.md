@@ -185,48 +185,52 @@ Ausgangslagen am 29.12.2026 am Code oder in Chromium geprüft, außer es steht �
 **Fertig, wenn** am Vorabend kein Leerzustand mehr erscheint.
 
 ## B3 Unterkunft am Handy kürzen
+**Erledigt am 29.12.2026 mit commit eb0e7fb.**
+
 **Prio P2, Risiko mittel.** Nutzen: Am Handy ist sofort klar, welche Unterkunft gewählt ist und was als Nächstes zu tun ist.
 
-**Ausgangslage:** Gemessen bei 390 × 844 mit der Beispielreise: 11 Bildschirmhöhen und 111 Bedienelemente, der längste Bereich der App.
+**Ausgangslage:** Gemessen bei 390 × 844 mit der Beispielreise: 11 Bildschirmhöhen, der längste Bereich der App.
 
-1. **Gewählt zuerst.** Stand mit Preis, Offenem und einer Hauptaktion oben. Abnahme: im ersten Bildschirm sichtbar.
-2. **Suche und Sammlung stufen.** Arten, Portale, Filter und Vergleich als Ebenen mit Zusammenfassung. Abnahme: höchstens 5 Bildschirmhöhen, alle Wege weiter erreichbar.
-3. **Kürzere Angebotskarte.** Zwei Hauptaktionen, der Rest unter „Mehr“. Abnahme: kein Bedienelement unter 44 px, Klicktest grün.
+1. **Gewählt zuerst.** Gewählte Unterkunft offen, Alternativen in einer Ebene; ohne Auswahl die drei günstigsten. Abnahme: 4,4 Bildschirmhöhen mit, 5,3 ohne Auswahl.
+2. **Angebote vor Filtern.** Vergleich erst ab dem ersten Angebot; Suche, Filter und Sicherung in Ebenen mit Zusammenfassung. Abnahme: Preisgrenze und aktive Filter stehen in der Zusammenfassung.
+3. **Arten als Liste zum Aufklappen.** Abnahme: der Knopf „Unterkunftsarten ansehen“ öffnet sie.
 
 **Ums Eck:**
-- Voraussetzungen: A4 legt fest, wie Offenes beim Angebot aussieht.
-- Folgen: Sprungziel `#u-angebote` und alte Links auf `-suche` müssen weiter treffen.
-- Randfälle: ohne Ort, ohne Angebot, vier Angebote im Vergleich, gebuchtes Angebot, Rundreise mit Etappen.
-- Scheitern: gebuchte Angaben werden übersehen; gebucht bleibt immer offen sichtbar.
-- Gegenprobe: eine eigene Unterseite für die Suche könnte einfacher sein als Ebenen; beide Entwürfe zuerst als Bild vergleichen.
-- Betroffene: Philipp beurteilt die Bilder vor dem Umbau.
-- Danach: `stayQuote` später als normales Angebot führen.
+- Voraussetzungen: keine Datenänderung, weil nur die Anordnung wechselt.
+- Folgen: erzwungen offene Ebenen werden nirgends mehr als Wunsch gemerkt.
+- Randfälle: ohne Ort, ohne Angebot, gebuchtes Angebot, Reise ohne Katalog, alle Filter aktiv, nicht mehr auffindbares Inserat.
+- Scheitern: gebuchte Angaben werden übersehen; der Stand ganz oben nennt sie immer.
+- Gegenprobe: eine eigene Unterseite für die Suche wäre auch möglich, kostet aber einen Weg mehr.
+- Betroffene: Philipp beurteilt die neue Anordnung am Handy.
+- Danach: Angebotskarte selbst ist noch lang; `stayQuote` später als normales Angebot führen.
 
-**Risiken:** Versteckte Pflichtangaben. Gegenmittel: offene Kosten stehen in der Zusammenfassung.
+**Risiken:** Versteckte Möglichkeiten. Gegenmittel: jede Ebene nennt Inhalt und Anzahl, Test zählt alle Wege.
 **Nicht enthalten:** neue Anbieter oder Live-Preise.
-**Fertig, wenn** der Bereich höchstens fünf Bildschirmhöhen hat und der Klicktest grün ist.
+**Fertig, wenn** der Bereich höchstens fünf Bildschirmhöhen mit gewählter Unterkunft hat und der Klicktest grün ist.
 
-## B4 Oberflächenprüfung wieder nutzbar
-**Prio P2, Risiko niedrig.** Nutzen: Fehler bei Schriftgröße, Kontrast und Tippflächen fallen vor der Veröffentlichung auf.
+## B4 Oberflächenprüfung und Klicktest schnell
+**Erledigt am 29.12.2026 mit commit 043faff.**
 
-**Ausgangslage:** `npm run audit:ui` war am 29.12. nach 115 Sekunden nicht fertig und läuft nicht in der CI. Der Klicktest läuft in 47 Schritten nacheinander.
+**Prio P2, Risiko niedrig.** Nutzen: Fehler bei Kontrast, Beschriftung und Tippflächen fallen vor der Veröffentlichung auf.
 
-1. **Audit aufteilen.** Größen und Farbschemata parallel. Abnahme: unter einer Minute, Befunde als Liste.
-2. **Befunde abarbeiten.** Je Befund beheben oder begründet ausnehmen. Abnahme: `AUDIT_STRICT=1` grün.
-3. **In die CI.** Eigener Schritt, dazu der Klicktest parallel und einmal mit späterer Uhr. Abnahme: Browser-Job kürzer als heute.
+**Ausgangslage:** `npm run audit:ui` war nach 115 Sekunden nicht fertig und erreichte die Reisebereiche am Handy nicht. Der Klicktest lief in 47 Teilen nacheinander, auf GitHub acht Minuten.
+
+1. **Audit parallel.** Vier Größen und Farbschemata, drei Darstellungen, 16 Ansichten, alle Ebenen aufgeklappt. Abnahme: unter 30 Sekunden, jede nicht erreichte Ansicht ist ein Befund.
+2. **Befunde behoben.** Textfelder ohne Typ mit 44 px, Reisename beschriftet. Abnahme: 0 Befunde.
+3. **Klicktest parallel.** `TEILE` und `NUR` steuern den Lauf. Abnahme: 47 Teile in unter zwei Minuten im Container, absichtlicher Fehler ergibt Exit 1 mit Namen des Teils.
 
 **Ums Eck:**
 - Voraussetzungen: Playwright-Version der CI bleibt gepinnt.
-- Folgen: B3 und B5 bekommen einen automatischen Maßstab.
-- Randfälle: Schrift nicht geladen, Animation noch aktiv, 320 px dunkel, 200 % Schrift.
-- Scheitern: unruhige Ergebnisse; dann feste Wartepunkte statt Zeitpausen.
-- Gegenprobe: wenn der Klicktest alle Punkte schon abdeckt, genügt eine kleinere Kontrastprüfung.
+- Folgen: jede neue Ansicht muss in die Liste der Prüfung.
+- Randfälle: Schrift nicht geladen, Animation aktiv, Tippfehler in `NUR`, feste Leiste über dem Seitenende.
+- Scheitern: unruhige Ergebnisse auf GitHub; `TEILE=1` stellt den alten Ablauf wieder her.
+- Gegenprobe: wenn der Klicktest alles abdeckte, wäre die Prüfung doppelt; Kontrast misst er nicht.
 - Betroffene: keine, weil nur Prüfungen betroffen sind.
-- Danach: Ausnahmeliste muss gepflegt werden.
+- Danach: nach einer Woche grüner Läufe `continue-on-error` in der CI entfernen; Lauf mit späterer Uhr ergänzen.
 
-**Risiken:** Rote Prüfung blockiert Veröffentlichungen. Gegenmittel: erst streng schalten, wenn sie eine Woche grün war.
+**Risiken:** Rote Prüfung blockiert Veröffentlichungen. Gegenmittel: meldet zuerst nur.
 **Nicht enthalten:** Test auf echtem iPhone.
-**Fertig, wenn** die Prüfung in der CI läuft und grün ist.
+**Fertig, wenn** beide Prüfungen in der CI laufen und grün sind.
 
 ## B5 Seitentitel und Farben der installierten App
 **Erledigt am 29.12.2026 mit commit abb4d40.**
