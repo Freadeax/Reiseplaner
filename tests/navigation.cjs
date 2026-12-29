@@ -39,6 +39,8 @@ const keys = items => items.map(x => x.key).join(',');
   const t = a.silvesterTemplate(); // 30.12.2026–03.01.2027
   const open = a.newTrip({ id: 'topen', title: 'Offen', dateMode: 'open' });
   assert.equal(keys(a.navItems(at('2026-12-01'), [t, open])), 'reisen,entdecken,erinnerungen,konto', 'vor der Reise kein Heute');
+  assert.equal(keys(a.navItems(at('2026-12-26'), [t, open])), 'reisen,entdecken,erinnerungen,konto', 'vier Tage vorher noch kein Heute');
+  assert.equal(keys(a.navItems(at('2026-12-27'), [t, open])), 'reisen,entdecken,heute,erinnerungen,konto', 'ab drei Tagen vor Beginn');
   assert.equal(keys(a.navItems(at('2026-12-30'), [t, open])), 'reisen,entdecken,heute,erinnerungen,konto', 'erster Reisetag: Heute an dritter Stelle');
   assert.equal(keys(a.navItems(at('2027-01-03'), [t])), 'reisen,entdecken,heute,erinnerungen,konto', 'Abreisetag zählt noch');
   assert.equal(keys(a.navItems(at('2027-01-04'), [t])), 'reisen,entdecken,erinnerungen,konto', 'nach der Reise kein Heute');
@@ -95,6 +97,16 @@ const keys = items => items.map(x => x.key).join(',');
   assert(h.includes('Silvester &lt;b&gt;&amp;&lt;/b&gt; Co') && !h.includes('<b>&</b>'), 'Titel maskiert');
   assert(h.includes('data-go="r-' + t.id + '-ueber"') && h.includes('noch 10 Tage') && !h.includes('Später'), 'nächste Reise genannt');
   assert(!h.includes('data-go="neu"'));
+  /* Vorabend: offene Punkte und Anreisetag statt Leerzustand, Reise unverändert */
+  const vorher = JSON.stringify(a.Store.get(t.id));
+  h = a.vHeute(at('2026-12-29'));
+  assert(!h.includes('data-heute-empty') && h.includes('data-heute-vorabend') && h.includes('Morgen geht es los'), 'Vorabend');
+  assert(h.includes('data-next-steps') && h.includes('Anreisetag · ') && h.includes('Anreise ab 73110 Hattenhofen'), 'offene Punkte und Anreisetag');
+  for (const tab of ['plan', 'kosten', 'notiz', 'check']) assert(h.includes('data-go="r-' + t.id + '-' + tab + '"'), 'Schnellzugriff ' + tab);
+  assert(h.includes('data-heute-day="0"') && !h.includes('Ausgabe erfassen') && !h.includes('Tagebuch heute'), 'noch kein Reisetag: keine Ausgabe, kein Tagebuch');
+  assert(h.includes('Silvester &lt;b&gt;&amp;&lt;/b&gt; Co') && !h.includes('<b>&</b>') && !h.includes('Später'), 'Titel maskiert, ferne Reise fehlt');
+  assert(a.vHeute(at('2026-12-27')).includes('Noch 3 Tage')); assert(a.vHeute(at('2026-12-26')).includes('data-heute-empty'));
+  assert.equal(JSON.stringify(a.Store.get(t.id)), vorher, 'nur Ableitung');
   /* laufende Reise */
   h = a.vHeute(at('2027-01-01'));
   assert(!h.includes('data-heute-empty'));
