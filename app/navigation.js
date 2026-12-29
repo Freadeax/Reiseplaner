@@ -2,7 +2,7 @@
    Eigener Teil der App, geladen nach dem Tagebuch und vor dem Start. Klassisches Skript ohne Bundler: Alle Teile teilen sich den globalen
    Gültigkeitsbereich und laden in der Reihenfolge aus index.html. Zur Ladezeit nur auf frühere Teile zugreifen.
    Reine Ableitungen aus den gespeicherten Reisen, kein neues Speicherfeld; rp-trips bleibt unverändert.
-   - navItems(now,trips): Reisen, Entdecken, Heute (nur während einer laufenden Reise), Erinnerungen, Konto.
+   - navItems(now,trips): Reisen, Entdecken, Heute (laufende Reise oder Beginn in höchstens HEUTE_VORLAUF Tagen), Erinnerungen, Konto.
      Am Handy als Tab-Leiste unten (app.css, max-width 760px), am Desktop oben im Kopf.
    - vHeute(now): je laufender Reise Tag x von n, der bestehende Heute-Block (todayBlock) und Schnellzugriffe.
      Aktionen im Heute-Block (Tagebuch, Regen-Alternative) brauchen die Reise: Ein Klick in [data-heute-trip]
@@ -22,8 +22,14 @@ function runningTrips(now,trips){
  return (trips||Store.list()).map(t=>({t,ph:tripPhase(t,now)})).filter(x=>x.ph&&x.ph.phase==='unterwegs')
   .sort((a,b)=>String(a.t.start).localeCompare(String(b.t.start))||String(a.t.title||'').localeCompare(String(b.t.title||''),'de'));
 }
+/* Kurz vor der Abreise: Reisen, die in höchstens HEUTE_VORLAUF Tagen beginnen, nächste zuerst. */
+const HEUTE_VORLAUF=3;
+function startingTrips(now,trips){
+ return (trips||Store.list()).map(t=>({t,ph:tripPhase(t,now)})).filter(x=>x.ph&&x.ph.phase==='vor'&&x.ph.days<=HEUTE_VORLAUF)
+  .sort((a,b)=>a.ph.days-b.ph.days||String(a.t.title||'').localeCompare(String(b.t.title||''),'de'));
+}
 function navItems(now,trips){
- const run=runningTrips(now,trips).length>0;
+ const run=runningTrips(now,trips).length>0||startingTrips(now,trips).length>0;
  return NAV_DEF.filter(([key])=>key!=='heute'||run).map(([key,label])=>({key,label,route:'#'+key}));
 }
 /* Eine Reise und „Neue Reise“ zählen als Reisen */
@@ -98,11 +104,12 @@ if(typeof document!=='undefined')document.addEventListener('click',e=>{
 },true);
 
 /* ---------- Heute ---------- */
+/* Vor der Reise (ph.phase 'vor') ohne Ausgabe und Tagebuch: Beides gehört zu einem Reisetag. */
 function heuteLinks(t,ph){
  const id=esc(t.id),btn=(tab,label,extra)=>'<button type="button" class="btn ghost sm" data-go="r-'+id+'-'+tab+'"'+(extra||'')+'>'+label+'</button>';
- const day=' data-heute-day="'+ph.day+'"',expense=typeof V3S!=='undefined'&&V3S&&v3CanEdit(t);
+ const vor=ph.phase==='vor',day=' data-heute-day="'+(vor?0:ph.day)+'"',expense=!vor&&typeof V3S!=='undefined'&&V3S&&v3CanEdit(t);
  let journal='';
- if(V3_JOURNAL&&VJ()&&V3&&(journalCanEdit(t)||journalHas(t))){
+ if(!vor&&V3_JOURNAL&&VJ()&&V3&&(journalCanEdit(t)||journalHas(t))){
   const d=journalLayout(t).days[ph.day];
   journal=btn('plan','Tagebuch heute',day+' data-heute-focus="'+esc((d?'[data-journal-act="open"][data-key="'+d.key+'"]|':'')+'[data-journal="plan"] summary')+'"');
  }
@@ -110,15 +117,24 @@ function heuteLinks(t,ph){
   (expense?btn('kosten','Ausgabe erfassen',' data-heute-focus="[data-split-action=&quot;expense-add&quot;]|[data-split] h2"'):btn('kosten','Kosten'))+
   btn('notiz','Notizen')+journal+btn('check','Checkliste')+(typeof tBuchungen==='function'?btn('buchungen','Tickets'):'')+'</div>';
 }
+/* Vorabend: was vor der Abfahrt noch offen ist (dieselbe Liste wie „Als Nächstes“) und der Anreisetag aus dem Plan. Nur Ableitung. */
+function vorabendTrip({t,ph},now){
+ const days=daysOf(t),d=days[0],wann=ph.days===1?'Morgen geht es los':'Noch '+ph.days+' Tage';
+ return '<div class="heute-trip" data-heute-trip="'+esc(t.id)+'" data-heute-vorabend><section class="block"><span class="eyebrow">'+esc(rangeText(t))+'</span><h2>'+esc(t.title)+'</h2><p><b>'+wann+'</b></p>'+heuteLinks(t,ph)+'</section>'+
+  (typeof naechstesBlock==='function'?naechstesBlock(t,now):'')+
+  (d?'<section class="block"><h2>Anreisetag · '+esc(d.label)+'</h2><div class="panel">'+dayList(t,d,days.length-1)+'</div><p class="small muted">Aus eurem Plan. Verkehr, Wetter und Öffnungszeiten vor der Abfahrt selbst prüfen.</p></section>':'')+'</div>';
+}
 function vHeute(now){
- const run=runningTrips(now);
+ const run=runningTrips(now),bald=startingTrips(now);
  const head='<section class="block"><span class="eyebrow">Unterwegs</span><h1>Heute</h1>';
+ if(!run.length&&bald.length)return head+'<p class="small muted">'+(bald.length===1?'Eure Reise beginnt bald.':bald.length+' Reisen beginnen bald.')+' Angaben aus eurem Plan, keine Live-Daten zu Wetter, Öffnung oder Verkehr.</p></section>'+bald.map(x=>vorabendTrip(x,now)).join('');
  if(!run.length){
   const next=Store.list().map(t=>({t,ph:tripPhase(t,now)})).filter(x=>x.ph&&x.ph.phase==='vor').sort((a,b)=>a.ph.days-b.ph.days||String(a.t.title||'').localeCompare(String(b.t.title||''),'de'))[0];
   return head+'<div class="empty" data-heute-empty><b>Gerade läuft keine Reise.</b>'+(next?'<span>Eure nächste Reise: <b>'+esc(next.t.title)+'</b>, '+esc(rangeText(next.t))+' · '+esc(phaseText(next.ph))+'. Sobald sie beginnt, steht hier, was heute ansteht.</span><button type="button" class="btn" data-go="r-'+esc(next.t.id)+'-ueber">Zur nächsten Reise</button>':'<span>Hier steht während einer Reise mit festem Datum, was heute ansteht. Noch ist keine Reise geplant.</span><button type="button" class="btn" data-go="neu">+ Neue Reise</button>')+'<button type="button" class="btn ghost" data-go="reisen">Alle Reisen</button></div></section>';
  }
  return head+'<p class="small muted">'+(run.length===1?'Eine Reise läuft gerade.':run.length+' Reisen laufen gerade.')+' Angaben aus eurem Plan, keine Live-Daten zu Wetter, Öffnung oder Verkehr.</p></section>'+
-  run.map(({t,ph})=>'<div class="heute-trip" data-heute-trip="'+esc(t.id)+'"><section class="block"><span class="eyebrow">'+esc(rangeText(t))+'</span><h2>'+esc(t.title)+'</h2><p><b>Tag '+(ph.day+1)+' von '+ph.of+'</b></p>'+heuteLinks(t,ph)+'</section>'+(typeof untHeuteBlock==='function'?untHeuteBlock(t,now):'')+todayBlock(t,now)+'</div>').join('');
+  run.map(({t,ph})=>'<div class="heute-trip" data-heute-trip="'+esc(t.id)+'"><section class="block"><span class="eyebrow">'+esc(rangeText(t))+'</span><h2>'+esc(t.title)+'</h2><p><b>Tag '+(ph.day+1)+' von '+ph.of+'</b></p>'+heuteLinks(t,ph)+'</section>'+(typeof untHeuteBlock==='function'?untHeuteBlock(t,now):'')+todayBlock(t,now)+'</div>').join('')+
+  bald.map(x=>vorabendTrip(x,now)).join('');
 }
 
 /* ---------- Erinnerungen ---------- */
