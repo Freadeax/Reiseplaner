@@ -218,7 +218,8 @@ function offerAmounts(o){
  let total=base,unknown=[];Object.entries(FEES).forEach(([k,label])=>{const fee=(o.fees||{})[k];if(!fee||fee.state==='unknown')unknown.push(label);else if(fee.state==='extra')total+=Number(fee.amount);});
  return {base,total,unknown,nights:n};
 }
-function offerCurrent(o,t,now){return o.start===t.start&&o.end===t.end&&+o.persons===+t.persons&&t.dateMode==='fix'&&(!o.validUntil||o.validUntil>=(now||new Date().toISOString().slice(0,10)));}
+/* Gültigkeit betrifft nur die Zusage vor der Buchung; gebucht läuft sie nicht mehr ab. */
+function offerCurrent(o,t,now){return o.start===t.start&&o.end===t.end&&+o.persons===+t.persons&&t.dateMode==='fix'&&(o.booked&&!o.cancel||!o.validUntil||o.validUntil>=(now||new Date().toISOString().slice(0,10)));}
 function offerEvaluation(o,t,q){
  const amounts=offerAmounts(o),failed=[],unknown=[];let points=0,possible=q.wish.length;
  q.must.forEach(k=>{if((o.features||{})[k]==='no')failed.push(FEATURES[k]);else if((o.features||{})[k]!=='yes')unknown.push(FEATURES[k]);});
